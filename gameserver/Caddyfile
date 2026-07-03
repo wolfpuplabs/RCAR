@@ -1,0 +1,5 @@
+# Caddy memberi HTTPS+WSS otomatis. Ganti domain di bawah, lalu: caddy run --config Caddyfile
+# Client pakai:  const SERVER_URL = 'wss://rc.domainmu.com';
+rc.domainmu.com {
+    reverse_proxy localhost:8080
+}
