@@ -55,10 +55,6 @@
     background:var(--panel);border:1px solid var(--stroke);padding:9px 16px;border-radius:999px;
     backdrop-filter:blur(12px);transition:opacity .3s;max-width:80vw}
   .hint.hide{opacity:0}
-  #flaghud{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);
-    font-family:var(--display);font-size:17px;letter-spacing:.04em;color:#fff7df;white-space:nowrap;
-    background:rgba(16,12,4,.55);border:1.5px solid #ffd24a;border-radius:999px;padding:7px 18px;
-    box-shadow:0 0 14px rgba(255,210,74,.7),inset 0 0 10px rgba(255,210,74,.25);backdrop-filter:blur(8px);z-index:30}
   .bottomwrap{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;
     padding:0 16px calc(env(safe-area-inset-bottom) + 24px);pointer-events:auto}
   .place{height:56px;padding:0 26px;border:none;border-radius:16px;background:var(--signal);
@@ -532,18 +528,11 @@
         <button class="modebtn" data-mode="freeroam"><span class="mi">🛣️</span>Free Roam</button>
       </div>
       <div class="st" id="moderule">Last car standing — lose the round when HP hits 0. First to 3 wins.</div>
-      <div class="seg" id="collectSeg" style="display:none">
-        <button data-collect="off" class="on">🚗 Free drive</button>
-        <button data-collect="on">🚩 Collect 10</button>
-      </div>
     </div>
     <div class="mpsub" id="arenaWrap">
-      <div class="sublbl">Arena preset</div>
-      <div class="carsel" id="arenasel"></div>
-      <div class="st" id="arenaPreSt">Default = procedural (use Track below). Pup = pre-built course.</div>
-      <div class="sublbl" style="margin-top:14px">Arena size &amp; shape</div>
+      <div class="sublbl">Arena</div>
       <div class="row">
-        <input id="arenaRange" type="range" min="0.7" max="4.0" step="0.05" value="1.1" />
+        <input id="arenaRange" type="range" min="0.7" max="2.2" step="0.05" value="1.1" />
         <span class="val" id="arenaVal">Ø 2.2 m</span>
       </div>
       <div class="seg" id="shapeSeg">
@@ -558,12 +547,7 @@
         <input id="arenaglb" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden />
         <button id="arenaglbClear">Clear</button>
       </div>
-      <div class="st" id="arenaSt">Slide to resize. Builder: place bumpers & save an arena code to share.</div>
-    </div>
-    <div class="mpsub" id="trackWrap">
-      <div class="sublbl">Track</div>
-      <div class="modes" id="tracksel"></div>
-      <div class="st">Pick a track layout. In multiplayer, both players should pick the same track.</div>
+      <div class="st" id="arenaSt">Slide to resize. Builder: place cones & save an arena code to share.</div>
     </div>
     <div class="mpsub" id="carWrap">
       <div class="sublbl">Select car</div>
@@ -603,7 +587,7 @@
 
 <div class="builder" id="builder">
   <h2>Arena Builder</h2>
-  <div class="hintline">Tap canvas = add bumper · tap = delete · drag = move. Save the code to share it.</div>
+  <div class="hintline">Tap canvas = add cone · tap cone = delete · drag cone = move. Save the code to share it.</div>
   <canvas id="bcanvas"></canvas>
   <div class="brow">
     <button id="bClear">Clear</button>
@@ -628,11 +612,10 @@
     <span class="spd" id="spd"></span>
     <button class="sysbtn pushright" id="mute" title="Sound">🔊</button>
     <button class="sysbtn" id="repark" title="Re-place car">↺</button>
-    <button class="sysbtn" id="homebtn" title="Back to home">🏠</button>
+    <button class="sysbtn fsact" id="fsbtn2" title="Fullscreen">⛶</button>
     <button class="sysbtn" id="exit" title="Exit AR">✕</button>
   </div>
   <div class="hint" id="hint">Move your phone to scan</div>
-  <div id="flaghud" style="display:none"></div>
 
   <div class="board" id="board"></div>
 
@@ -641,7 +624,6 @@
     <div class="sub" id="ressub"></div>
     <div class="cd" id="rescd"></div>
     <div class="btnrow">
-      <button class="again" id="resstart" style="display:none">🏁 START RACE</button>
       <button class="again" id="resagain">Play again</button>
       <button class="home" id="reshome">🏠 Back to home</button>
     </div>
@@ -708,11 +690,11 @@ const dot=$('dot'),statusT=$('status'),spdT=$('spd'),hint=$('hint'),playersT=$('
 const bottomwrap=$('bottomwrap'),placeBtn=$('place'),drivebar=$('drivebar'),topctrl=$('topctrl'),sidebars=$('sidebars');
 const gasBtn=$('gas'),brakeBtn=$('brake'),wheelEl=$('wheel'),wheelImg=$('wheelimg'),muteBtn=$('mute'),reparkBtn=$('repark'),nfill=$('nfill');
 const hpfill=$('hpfill'),hptxt=$('hptxt'),glbfile=$('glbfile'),upst=$('upst'),board=$('board');
-const exitBtn=$('exit'), homeBtn=$('homebtn');
+const exitBtn=$('exit');
 const roomIn=$('room'),connectBtn=$('connect'),mpst=$('mpst'),nameIn=$('pname');
 const modeBtns=[...document.querySelectorAll('.modebtn[data-mode]')], moderule=$('moderule');
 const botBtns=[...document.querySelectorAll('.modebtn[data-bots]')];
-const resultEl=$('result'),resBig=$('resbig'),resSub=$('ressub'),resCd=$('rescd'),resAgain=$('resagain'),resHome=$('reshome'),resStart=$('resstart');
+const resultEl=$('result'),resBig=$('resbig'),resSub=$('ressub'),resCd=$('rescd'),resAgain=$('resagain'),resHome=$('reshome');
 /* WebXR Viewer (iOS) sering tak meneruskan event 'click' ke dom-overlay; dengarkan juga 'pointerup' (dedup) */
 function onTap(el,fn){ if(!el) return; let t=0;
   const h=e=>{ const n=Date.now(); if(n-t<450) return; t=n; fn(e); };
@@ -725,12 +707,7 @@ let car=null,building=false,carPlaced=false,frontWheels=[],allWheels=[];
 const clock=new THREE.Clock();
 
 let speed=0,heading=0,steerInput=0,throttleInput=0,boost=1,drifting=false;
-const MAX_SPEED=0.72,MAX_REV=0.42,ACCEL=2.45,STEER_MAX=0.55,TURN_RATE=2.6,WHEEL_R=0.022,CAR_R=0.09;
-const SPAWN_CLEAR_OBS=0.30, SPAWN_CLEAR_RAMP=0.45;   // zona bebas di titik spawn (tengah) biar mobil ga kejebak
-/* jump / ramp physics */
-let carY=0, vy=0, airborne=false, onRamp=false, carPitch=0, lastRampAng=0.5, flameTick=0;
-const GRAV=2.6, RAMP_LAUNCH=0.8;
-const ramps=[], flashes=[];
+const MAX_SPEED=0.6,MAX_REV=0.4,ACCEL=2.2,STEER_MAX=0.55,TURN_RATE=2.6,WHEEL_R=0.022,CAR_R=0.09;
 
 // health / combat
 let ownHP=100, dead=false, lastHitT=0, lastDmgT=0, lastSparkT=0;
@@ -785,7 +762,7 @@ let eliminated=false, roundResolving=false, matchOver=false, roundPlayers=0;
 let roundTimer=null;   // timer auto lanjut ronde (biar bisa dibatalkan saat Play again)
 const wins={};             // id -> round wins
 const bots=[]; let botCount=0;            // AI lawan (mode solo)
-const BOT_MAXSPD=0.42, BOT_TURN=2.1;
+const BOT_MAXSPD=0.52, BOT_TURN=2.3;
 function inMatch(){ return isMP || bots.length>0; }   // ada lawan (MP atau bot) -> mode aktif
 
 /* ---------- support ---------- */
@@ -810,17 +787,8 @@ modeBtns.forEach(b=>b.addEventListener('click',()=>{
   if(b.dataset.mode===gameMode) return;
   gameMode=b.dataset.mode; reflectMode();
 }));
-let flagMissionOn=false;
-const collectSeg=$('collectSeg');
-[...collectSeg.children].forEach(b=>b.addEventListener('click',()=>{
-  flagMissionOn = b.dataset.collect==='on';
-  [...collectSeg.children].forEach(x=>x.classList.toggle('on',x===b));
-}));
-onTap(resAgain,()=>{ if(roundTimer){clearTimeout(roundTimer);roundTimer=null;}
-  if(arenaCollide && arenaPresetUrl){ resetMatch(); for(const b of bots){ b.hp=100; b.eliminated=false; b.speed=0; placeBot(b); if(b.group)b.group.visible=true; } ownHP=100; dead=false; eliminated=false; updateHpBar(); resnapSpawn(); setupRace(); }   // restart balapan di track
-  else { resetMatch(); resetRound(); } });
-onTap(resHome,()=>{ if(roundTimer){clearTimeout(roundTimer);roundTimer=null;} hideResult(); try{ if(xrSession) xrSession.end(); }catch(e){} location.reload(); });   // sama kayak Home di gameplay
-onTap(resStart,()=>{ startCountdown(); });   // mulai balapan + countdown
+onTap(resAgain,()=>{ if(roundTimer){clearTimeout(roundTimer);roundTimer=null;} resetMatch(); resetRound(); });
+onTap(resHome,()=>{ if(roundTimer){clearTimeout(roundTimer);roundTimer=null;} hideResult(); if(xrSession) xrSession.end(); });
 botBtns.forEach(b=>b.addEventListener('click',()=>{
   botCount=+b.dataset.bots; botBtns.forEach(x=>x.classList.toggle('on',x===b));
 }));
@@ -849,28 +817,9 @@ PUPS.forEach((p,i)=>{ const b=document.createElement('button'); b.className='car
   b.addEventListener('click',()=>{ selectedPup=p.id; selCar(b); });
   carselEl.appendChild(b);
 });
-
-/* ---------- predefined tracks (pilih layout kayak milih mobil) ---------- */
-const TRACKS=[{id:'oval',name:'⭕ Oval'},{id:'slalom',name:'➰ Slalom'},{id:'cross',name:'✚ Cross'},{id:'random',name:'🎲 Random'}];
-let selectedTrack='oval';
-const tracksel=$('tracksel');
-TRACKS.forEach(t=>{ const b=document.createElement('button'); b.className='modebtn'+(t.id===selectedTrack?' on':''); b.dataset.track=t.id; b.textContent=t.name;
-  b.addEventListener('click',()=>{ selectedTrack=t.id; [...tracksel.children].forEach(x=>x.classList.toggle('on',x===b)); });
-  tracksel.appendChild(b); });
-function trackLayout(R){    // -> {obs:[{x,z,kind}], ramps:[{x,z,dir}]} relatif ke pusat arena (meter); null = random
-  if(selectedTrack==='oval'){ const obs=[],n=10; for(let i=0;i<n;i++){ const a=i/n*Math.PI*2; obs.push({x:Math.cos(a)*R*0.82,z:Math.sin(a)*R*0.55,kind:i%3===0?'barrel':'tire'}); }
-    return {obs, ramps:[{x:0,z:R*0.6,dir:Math.PI},{x:0,z:-R*0.6,dir:0}]}; }
-  if(selectedTrack==='slalom'){ const obs=[]; for(let i=0;i<6;i++){ const z=(-0.72+i*0.29)*R, x=(i%2?0.38:-0.38)*R; obs.push({x,z,kind:i%2?'barrel':'tire'}); }
-    return {obs, ramps:[{x:0,z:R*0.85,dir:Math.PI}]}; }
-  if(selectedTrack==='cross'){ const obs=[],ring=8; for(let i=0;i<ring;i++){ const a=i/ring*Math.PI*2; obs.push({x:Math.cos(a)*R*0.72,z:Math.sin(a)*R*0.72,kind:i%2?'tire':'barrel'}); }
-    obs.push({x:0,z:0,kind:'barrel'});
-    return {obs, ramps:[{x:R*0.42,z:0,dir:Math.PI/2},{x:-R*0.42,z:0,dir:-Math.PI/2}]}; }
-  return null;
-}
 function reflectMode(){
   modeBtns.forEach(x=>x.classList.toggle('on',x.dataset.mode===gameMode));
   moderule.textContent=MODE_RULE[gameMode];
-  const cs=$('collectSeg'); if(cs) cs.style.display = gameMode==='freeroam' ? 'flex' : 'none';
 }
 
 /* ---------- arena size / shape / builder ---------- */
@@ -881,33 +830,11 @@ function reflectArena(){
   arenaRange.value=ARENA_RADIUS;
   arenaVal.textContent='Ø '+(ARENA_RADIUS*2).toFixed(1)+' m';
   [...shapeSeg.children].forEach(b=>b.classList.toggle('on',b.dataset.shape===arenaShape));
-  arenaSt.textContent = customCones&&customCones.length ? ('Arena custom · '+customCones.length+' bumpers · Ø '+(ARENA_RADIUS*2).toFixed(1)+' m')
-    : 'Slide to resize. Builder: place bumpers & save an arena code to share.';
+  arenaSt.textContent = customCones&&customCones.length ? ('Arena custom · '+customCones.length+' cones · Ø '+(ARENA_RADIUS*2).toFixed(1)+' m')
+    : 'Slide to resize. Builder: place cones & save an arena code to share.';
 }
 arenaRange.addEventListener('input',()=>{ ARENA_RADIUS=+arenaRange.value; reflectArena(); });
 [...shapeSeg.children].forEach(b=>b.addEventListener('click',()=>{ arenaShape=b.dataset.shape; reflectArena(); }));
-
-/* ---------- arena presets (GLB) pick like a Pup ---------- */
-let arenaPresetUrl=null, arenaNoObstacles=false, selectedArena='none', arenaCollide=false, arenaSpawn=null;
-const ARENAS=[
-  {id:'none', name:'Default', emoji:'⬜', sw:'linear-gradient(135deg,#3a3f4a,#1b1e25)'},
-  {id:'pup',  name:'Pup',     emoji:'🐶', glb:'arena-pup.glb', shape:'square', r:1.8, noObs:true, collide:true, sw:'linear-gradient(135deg,#7bdc8b,#1f5b2a)'},
-  {id:'a2',   name:'Arena 2', emoji:'🏁', glb:'arena-2.glb',   shape:'square', r:3.0, noObs:true, collide:true, spawn:{x:0.135,z:0.42,yaw:4.71}, sw:'linear-gradient(135deg,#4aa3ff,#1b3a6b)'},
-  {id:'a3',   name:'Arena 3', emoji:'🏟️', glb:'arena-3.glb',   shape:'square', r:1.8, noObs:true, collide:true, sw:'linear-gradient(135deg,#ffd24a,#a05a10)'},
-];
-const arenasel=$('arenasel');
-function applyArena(a){
-  selectedArena=a.id;
-  if(a.id==='none'){ arenaPresetUrl=null; arenaNoObstacles=false; arenaCollide=false; arenaSpawn=null; }
-  else { arenaPresetUrl=a.glb; arenaNoObstacles=!!a.noObs; arenaCollide=!!a.collide; arenaSpawn=a.spawn||null; if(a.shape) arenaShape=a.shape; if(a.r) ARENA_RADIUS=a.r;
-    arenaGlbData=null; if(arenaModel){scene.remove(arenaModel);arenaModel=null;} }   // preset override upload manual
-  reflectArena();
-}
-ARENAS.forEach(a=>{ const b=document.createElement('button'); b.className='carsw'+(a.id===selectedArena?' on':''); b.title=a.name;
-  b.innerHTML='<i style="background:'+a.sw+'"></i><span class="pupemoji">'+a.emoji+'</span>';
-  b.addEventListener('click',()=>{ [...arenasel.children].forEach(x=>x.classList.remove('on')); b.classList.add('on'); applyArena(a); });
-  arenasel.appendChild(b);
-});
 
 /* arena code: base64(JSON {r,s,c:[[x,z]]}) */
 function encodeArena(){ const o={r:+ARENA_RADIUS.toFixed(2),s:arenaShape[0],c:builderCones.map(c=>[+c.x.toFixed(2),+c.z.toFixed(2)])};
@@ -979,26 +906,21 @@ reflectArena();
 /* ---------- custom arena GLB (visual scenery, local only) ---------- */
 let arenaGlbData=null, arenaModel=null;
 $('arenaglb').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return;
-  arenaPresetUrl=null; arenaNoObstacles=false; arenaCollide=false; arenaSpawn=null; selectedArena='none';
-  if(typeof arenasel!=='undefined'&&arenasel){ [...arenasel.children].forEach((x,i)=>x.classList.toggle('on',i===0)); }
   const r=new FileReader(); r.onload=()=>{ arenaGlbData=r.result; arenaSt.textContent='Arena model ready: '+f.name+' (scenery only, local).'; }; r.readAsArrayBuffer(f); });
 $('arenaglbClear').addEventListener('click',()=>{ arenaGlbData=null; if(arenaModel){scene.remove(arenaModel);arenaModel=null;} reflectArena(); });
 function placeArenaModel(){
   if(arenaModel){ scene.remove(arenaModel); arenaModel=null; }
-  if(!arenaGlbData) return Promise.resolve();
-  return new Promise((resolve)=>{
-   try{ new GLTFLoader().parse(arenaGlbData,'',gltf=>{
+  if(!arenaGlbData) return;
+  try{ new GLTFLoader().parse(arenaGlbData,'',gltf=>{
     const m=gltf.scene;
     m.traverse(o=>{ if(o.isMesh&&o.material){ const ms=Array.isArray(o.material)?o.material:[o.material];
-      for(const mm of ms){ if('metalness'in mm) mm.metalness=Math.min(mm.metalness,0.2); if('envMapIntensity'in mm) mm.envMapIntensity=1.0; mm.needsUpdate=true; }
-      o.receiveShadow=true; o.userData.drivable = ms.some(mm=>DRIVE_MATS.has(mm.name)); } });   // tandai aspal/strip start + terima bayangan
+      for(const mm of ms){ if('metalness'in mm) mm.metalness=Math.min(mm.metalness,0.2); if('envMapIntensity'in mm) mm.envMapIntensity=1.0; mm.needsUpdate=true; } } });
     let box=new THREE.Box3().setFromObject(m), size=new THREE.Vector3(); box.getSize(size);
     const s=(ARENA_RADIUS*2)/Math.max(size.x,size.z,1e-3); m.scale.setScalar(s);
     box=new THREE.Box3().setFromObject(m); m.position.y-=box.min.y;
     const g=new THREE.Group(); g.add(m); g.position.copy(arenaCenter); if(calib) g.rotation.y=calib.yaw||0;
-    scene.add(g); arenaModel=g; resolve();
-   }, e=>{ resolve(); }); }catch(e){ resolve(); }
-  });
+    scene.add(g); arenaModel=g;
+  }, e=>{}); }catch(e){}
 }
 
 function connectServer(){
@@ -1146,19 +1068,18 @@ glbfile.addEventListener('change',async e=>{
   const soloSec=$('soloSec'), mpSec=$('mpSec'), ctrlSec=$('ctrlSec');
   const soloBody=$('soloBody'), mpBody=$('mpBody'), connectRow=$('connectRow'), mpst=$('mpst');
   const botsWrap=$('botsWrap');
-  const modesWrap=$('modesWrap'), arenaWrap=$('arenaWrap'), trackWrap=$('trackWrap'), carWrap=$('carWrap'), modelWrap=$('modelWrap');
-  const shared=[modesWrap,arenaWrap,trackWrap,carWrap,modelWrap];
+  const modesWrap=$('modesWrap'), arenaWrap=$('arenaWrap'), carWrap=$('carWrap'), modelWrap=$('modelWrap');
+  const shared=[modesWrap,arenaWrap,carWrap,modelWrap];
 
-  // pindahkan setelan bersama (mode/arena/track/car/model) ke section yang aktif
+  // pindahkan setelan bersama (mode/arena/car/model) ke section yang aktif
   function moveSharedTo(which){
     if(which==='solo'){
-      // urutan SOLO: mode, arena, track, car, model, lalu bots
+      // urutan SOLO: mode, arena, car, model, lalu bots
       shared.forEach(n=> soloBody.insertBefore(n, botsWrap));
     } else if(which==='mp'){
-      // urutan MP: name, room, mode, join, status, arena, track, car, model
+      // urutan MP: name, room, mode, join, status, arena, car, model
       mpBody.insertBefore(modesWrap, connectRow);
       mpBody.appendChild(arenaWrap);
-      mpBody.appendChild(trackWrap);
       mpBody.appendChild(carWrap);
       mpBody.appendChild(modelWrap);
     }
@@ -1235,15 +1156,13 @@ async function startAR(){
 
 /* in-game ⛶ fullscreen button auto-wired via .fsact */
 onTap(exitBtn,()=>{ if(xrSession) xrSession.end(); });
-onTap(homeBtn,()=>{ try{ if(xrSession) xrSession.end(); }catch(e){} location.reload(); });   // balik ke menu (paling pasti)
 
 function initThree(){
   if(renderer) return;
   scene=new THREE.Scene();
   camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.01,30);
   scene.add(new THREE.HemisphereLight(0xeaf2ff,0x3a4452,0.5));   // fill lembut
-  const rim=new THREE.DirectionalLight(0x9fc4ff,0.6); rim.position.set(-.7,.8,-.6); scene.add(rim);  // rim dingin (cinematic)
-  keyLight=new THREE.DirectionalLight(0xfff4e2,2.2); keyLight.position.set(.6,1.4,.5);  // key untuk kontras
+  keyLight=new THREE.DirectionalLight(0xfff4e2,2.0); keyLight.position.set(.6,1.4,.5);  // key untuk kontras
   keyLight.castShadow=true; keyLight.shadow.mapSize.set(1024,1024);
   keyLight.shadow.camera.near=0.05; keyLight.shadow.camera.far=5;
   keyLight.shadow.camera.left=-1.4; keyLight.shadow.camera.right=1.4; keyLight.shadow.camera.top=1.4; keyLight.shadow.camera.bottom=-1.4;
@@ -1251,7 +1170,7 @@ function initThree(){
   scene.add(keyLight); scene.add(keyLight.target);
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
   renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth,innerHeight);
-  renderer.xr.enabled=true; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.02;
+  renderer.xr.enabled=true; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.92;
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   document.body.appendChild(renderer.domElement);
   // env hanya untuk pantulan halus (intensitas rendah lewat material), bukan flat fill
@@ -1388,38 +1307,21 @@ async function placeCar(refMatrixObj){
 
 async function startDriving(){
   if(building) return;
-  if(!car){ building=true; car=await buildCar(myCarColor); frontWheels=car.userData.front||[]; allWheels=car.userData.all||[]; car.traverse(o=>{if(o.isMesh)o.castShadow=true;}); scene.add(car); building=false; }
-  car.position.copy(arenaCenter); heading=0; speed=0; car.rotation.order='YXZ'; car.rotation.set(0,0,0); car.visible=true; carPlaced=true; carY=0;vy=0;airborne=false;onRamp=false;carPitch=0;
-  if(arenaSpawn){ const ay=(calib&&calib.yaw)||0, sx=(arenaSpawn.x||0)*ARENA_RADIUS, sz=(arenaSpawn.z||0)*ARENA_RADIUS;
-    car.position.x+=sx*Math.cos(ay)+sz*Math.sin(ay); car.position.z+=-sx*Math.sin(ay)+sz*Math.cos(ay); heading=(arenaSpawn.yaw||0)+ay; }   // spawn di garis start arena preset (ikut rotasi kalibrasi)
-  raceLocked = !!(arenaCollide && arenaPresetUrl);   // beku sampai countdown (kalau di track)
+  if(!car){ building=true; car=await buildCar(myCarColor); frontWheels=car.userData.front||[]; allWheels=car.userData.all||[]; scene.add(car); building=false; }
+  car.position.copy(arenaCenter); heading=0; speed=0; car.rotation.y=0; car.visible=true; carPlaced=true;
   if(shadowGround){ shadowGround.position.set(arenaCenter.x,arenaCenter.y+0.001,arenaCenter.z); shadowGround.visible=true; }
   if(keyLight){ keyLight.position.set(arenaCenter.x+0.6,arenaCenter.y+1.4,arenaCenter.z+0.5); keyLight.target.position.copy(arenaCenter); keyLight.target.updateMatrixWorld(); }
   ownHP=100; dead=false; eliminated=false; myScore=0; nitro=100; shieldUntil=0; updateHpBar(); updateNitroBar();
   topctrl.style.display='flex'; sidebars.style.display='flex';     // km/h + FUEL/NITRO tampil
-  await loadObsModels();                                          // GLB tire/barrel/ramp (cached)
-  if(arenaPresetUrl){ try{ const res=await fetch(arenaPresetUrl); if(!res.ok) throw 0; arenaGlbData=await res.arrayBuffer(); }
-    catch(e){ arenaGlbData=null; arenaNoObstacles=false; arenaCollide=false; try{showToast('Arena slot masih kosong — pakai default');}catch(_){}} }   // preset arena GLB (slot kosong -> fallback)
-  buildArena(); await placeArenaModel(); spawnObstacles(); spawnPowerups();
-  if(!isMP && botCount>0 && !arenaCollide) await spawnBots();           // bot cuma di arena default (di track GLB = time-trial / MP)
+  buildArena(); placeArenaModel(); spawnObstacles(); spawnPowerups();
+  if(!isMP && botCount>0) await spawnBots();           // bot lawan (solo)
   if(inMatch()){ if(!car.userData.label){ addUnderGlow(car,0xff6b3d); addLabel(car, myName); } resetMatch(); }
   bottomwrap.style.display='none'; drivebar.style.display='flex';
   dot.className='dot drive'; statusT.textContent= inMatch()?'Race':'Driving'; hint.classList.add('hide');
   if(isMP && !netTimer){ netTimer=setInterval(sendState,60); }
-  resnapSpawn();                                       // taro ulang kart di start setelah model ada (anti-mendelep)
-  setupRace();                                         // overlay START muncul PALING AKHIR (biar ga ke-hide resetMatch)
 }
 
-function resnapSpawn(){      // tempatkan ulang kart di garis start di atas permukaan model (anti-mendelep)
-  if(!car) return;
-  car.position.copy(arenaCenter); heading=0; carY=0;vy=0;airborne=false;onRamp=false;carPitch=0;
-  if(arenaSpawn){ const ay=(calib&&calib.yaw)||0, sx=(arenaSpawn.x||0)*ARENA_RADIUS, sz=(arenaSpawn.z||0)*ARENA_RADIUS;
-    car.position.x+=sx*Math.cos(ay)+sz*Math.sin(ay); car.position.z+=-sx*Math.sin(ay)+sz*Math.cos(ay); heading=(arenaSpawn.yaw||0)+ay; }
-  if(arenaCollide && arenaModel){ const f=floorHeightAt(car.position.x,car.position.z,0); carY=f.ok?f.h:0; }
-  car.position.y=arenaCenter.y+carY; car.rotation.order='YXZ'; car.rotation.set(carPitch,heading,0);
-}
 function repark(){
-  hideRaceDiamonds(); raceActive=false; raceLocked=false;
   carPlaced=false; speed=0; resetControls(); calA=null; if(isMP) resetMatch();
   if(shadowGround) shadowGround.visible=false;
   if(isMP){ calib=null; placeBtn.textContent='Set point A'; }
@@ -1435,170 +1337,33 @@ function repark(){
 function buildArena(){
   if(arenaRing){ scene.remove(arenaRing); arenaRing=null; }
   if(gameMode==='freeroam') return;            // free roam: tanpa batas arena
-  const R=ARENA_RADIUS, NEON=0x35ecff;
-  const grp=new THREE.Group();
+  const R=ARENA_RADIUS;
   if(arenaShape==='square'){
     const pts=[[-R,-R],[R,-R],[R,R],[-R,R],[-R,-R]].map(p=>new THREE.Vector3(p[0],0,p[1]));
-    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({color:NEON,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
-    grp.add(line); grp.userData.core=line;
+    const g=new THREE.BufferGeometry().setFromPoints(pts);
+    arenaRing=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x25e0ff,transparent:true,opacity:.65}));
   } else {
-    const mk=(ri,ro,op)=>{ const m=new THREE.Mesh(new THREE.RingGeometry(ri,ro,96).rotateX(-Math.PI/2),
-      new THREE.MeshBasicMaterial({color:NEON,transparent:true,opacity:op,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false})); return m; };
-    const core=mk(R-0.008,R+0.008,0.95); grp.add(mk(R-0.06,R-0.008,0.16)); grp.add(mk(R+0.008,R+0.06,0.16)); grp.add(core);
-    grp.userData.core=core;
+    const geo=new THREE.RingGeometry(R-0.012,R+0.012,90).rotateX(-Math.PI/2);
+    arenaRing=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x25e0ff,transparent:true,opacity:.55,side:THREE.DoubleSide}));
   }
-  arenaRing=grp; arenaRing.position.copy(arenaCenter); arenaRing.position.y+=0.002; scene.add(arenaRing);
+  arenaRing.position.copy(arenaCenter); arenaRing.position.y+=0.002; scene.add(arenaRing);
 }
-/* ---------- obstacle/ramp 3D models (GLB, cached once, cloned; procedural fallback) ---------- */
-const obsTpl={};
-function deDark(model){ model.traverse(o=>{ if(o.isMesh&&o.material){ const ms=Array.isArray(o.material)?o.material:[o.material];
-  for(const m of ms){ if('metalness' in m) m.metalness=Math.min(m.metalness,0.2); if('roughness' in m) m.roughness=Math.max(0.4,m.roughness); if('envMapIntensity' in m) m.envMapIntensity=0.5; m.needsUpdate=true; } } }); }
-function fitTire(model){ deDark(model); model.rotation.x=Math.PI/2;            // rebah: lubang ke atas
-  let box=new THREE.Box3().setFromObject(model),sz=new THREE.Vector3();box.getSize(sz);
-  model.scale.setScalar(0.13/Math.max(sz.x,sz.z,1e-3));
-  box=new THREE.Box3().setFromObject(model);const c=new THREE.Vector3();box.getCenter(c);
-  model.position.x-=c.x;model.position.z-=c.z;model.position.y-=box.min.y;
-  const g=new THREE.Group();g.add(model);enableShadows(g);
-  box=new THREE.Box3().setFromObject(g);box.getSize(sz);
-  g.userData.r=Math.max(sz.x,sz.z)/2*0.9; g.userData.top=sz.y; g.userData.kind='tire'; return g; }
-function fitBarrel(model){ deDark(model);
-  let box=new THREE.Box3().setFromObject(model),sz=new THREE.Vector3();box.getSize(sz);
-  model.scale.setScalar(0.13/Math.max(sz.y,1e-3));
-  box=new THREE.Box3().setFromObject(model);const c=new THREE.Vector3();box.getCenter(c);
-  model.position.x-=c.x;model.position.z-=c.z;model.position.y-=box.min.y;
-  const g=new THREE.Group();g.add(model);
-  box=new THREE.Box3().setFromObject(g);box.getSize(sz);
-  const flame=new THREE.Mesh(new THREE.ConeGeometry(Math.max(sz.x,sz.z)*0.32,sz.y*0.42,10),
-    new THREE.MeshBasicMaterial({color:0xff8a1e,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
-  flame.name='__flame'; flame.position.y=sz.y+sz.y*0.14; flame.renderOrder=9; g.add(flame);
-  enableShadows(g);
-  g.userData.r=Math.max(sz.x,sz.z)/2*0.92; g.userData.top=sz.y*1.4; g.userData.kind='barrel'; return g; }
-function fitRamp(model){ deDark(model);
-  let box=new THREE.Box3().setFromObject(model),sz=new THREE.Vector3();box.getSize(sz);
-  model.scale.setScalar(0.34/Math.max(sz.z,1e-3));        // target panjang lintasan ~0.34 m (sumbu Z, tanjakan ke +Z)
-  box=new THREE.Box3().setFromObject(model);const c=new THREE.Vector3();box.getCenter(c);
-  model.position.x-=c.x;model.position.z-=c.z;model.position.y-=box.min.y;
-  const g=new THREE.Group();g.add(model);enableShadows(g);
-  box=new THREE.Box3().setFromObject(g);box.getSize(sz);
-  return {group:g, dims:{Lh:sz.z, W:sz.x, h:sz.y, ang:Math.atan2(sz.y,sz.z)}}; }
-async function loadObsModels(){ if(obsTpl._done) return;
-  const L=new GLTFLoader();
-  try{ const g=await L.loadAsync('obs-tire.glb');   obsTpl.tire=fitTire(g.scene); }catch(e){}
-  try{ const g=await L.loadAsync('obs-barrel.glb'); obsTpl.barrel=fitBarrel(g.scene); }catch(e){}
-  try{ const g=await L.loadAsync('obs-ramp.glb');   const r=fitRamp(g.scene); obsTpl.ramp=r.group; obsTpl.rampDims=r.dims; }catch(e){}
-  obsTpl._done=true; }
-
-function makeTire(){
-  if(obsTpl.tire){ const g=obsTpl.tire.clone(true); g.userData.r=obsTpl.tire.userData.r; g.userData.top=obsTpl.tire.userData.top; g.userData.kind='tire'; return g; }
-  const g=new THREE.Group();
-  const t=new THREE.Mesh(new THREE.TorusGeometry(0.05,0.022,10,20).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:0x1a1a1d,roughness:.92,metalness:0}));
-  t.position.y=0.022; t.castShadow=true; g.add(t);
-  g.userData.r=0.06; g.userData.top=0.05; g.userData.kind='tire'; return g;
-}
-function makeBarrel(){
-  if(obsTpl.barrel){ const g=obsTpl.barrel.clone(true); g.userData.r=obsTpl.barrel.userData.r; g.userData.top=obsTpl.barrel.userData.top; g.userData.kind='barrel'; g.userData.flame=g.getObjectByName('__flame'); return g; }
-  const g=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.11,16),new THREE.MeshStandardMaterial({color:0xb02418,roughness:.45,metalness:.3,emissive:0x350800}));
-  body.position.y=0.055; body.castShadow=true; g.add(body);
-  const flame=new THREE.Mesh(new THREE.ConeGeometry(0.023,0.05,10),new THREE.MeshBasicMaterial({color:0xff8a1e,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false}));
-  flame.name='__flame'; flame.position.y=0.14; flame.renderOrder=9; g.add(flame); g.userData.flame=flame;
-  g.userData.r=0.05; g.userData.top=0.14; g.userData.kind='barrel'; return g;
-}
-function placeObstacle(sx,sz,kind){ if(Math.hypot(sx,sz)<SPAWN_CLEAR_OBS) return;   // jangan taruh di titik spawn
-  const o = kind==='barrel'?makeBarrel():makeTire();   // base model di y=0
-  if(calib){ const lp=sharedToLocal(sx,sz); o.position.set(lp.x,arenaCenter.y+0.001,lp.z); }
-  else o.position.set(arenaCenter.x+sx,arenaCenter.y+0.001,arenaCenter.z+sz);
-  scene.add(o); obstacles.push(o); }
-function addRamp(sx,sz,dir){
-  if(Math.hypot(sx,sz)<SPAWN_CLEAR_RAMP) return;        // jangan taruh ramp di titik spawn
-  let g, dims;
-  if(obsTpl.ramp){ g=obsTpl.ramp.clone(true); dims=obsTpl.rampDims; }
-  else { const ang=0.3, Lh=0.24, W=0.34, slope=Lh/Math.cos(ang), h=Lh*Math.tan(ang); g=new THREE.Group();
-    const plank=new THREE.Mesh(new THREE.BoxGeometry(W,0.014,slope),new THREE.MeshStandardMaterial({color:0xf2a93b,roughness:.5,metalness:.2,emissive:0x3a1e00}));
-    plank.castShadow=true; plank.rotation.x=-ang; plank.position.y=h/2; g.add(plank); dims={Lh,W,h,ang}; }
-  let wx,wz; if(calib){ const lp=sharedToLocal(sx,sz); wx=lp.x; wz=lp.z; } else { wx=arenaCenter.x+sx; wz=arenaCenter.z+sz; }
-  g.position.set(wx, arenaCenter.y+0.001, wz); g.rotation.y=dir; scene.add(g);
-  ramps.push({group:g, cx:wx, cz:wz, dir, ang:dims.ang, Lh:dims.Lh, W:dims.W, h:dims.h});
-}
-function addRandomRamps(R){ const n = gameMode==='freeroam'?1:1+(rng()<0.5?1:0);
-  for(let i=0;i<n;i++){ const a=rng()*Math.PI*2, r=0.18+rng()*(R*0.5); addRamp(Math.cos(a)*r,Math.sin(a)*r, rng()*Math.PI*2); } }
 function spawnObstacles(){
-  clearObstacles(); clearRamps();
-  const R=ARENA_RADIUS;
-  if(gameMode==='freeroam'){ if(flagMissionOn) spawnFlags(); else clearFlags(); if(!arenaNoObstacles) addRandomRamps(R); return; }   // free roam: misi opsional
-  clearFlags();
-  if(arenaNoObstacles) return;          // arena preset udah bawa rintangan sendiri
-  if(customCones && customCones.length){ for(const c of customCones) placeObstacle(c.x,c.z,'tire'); addRandomRamps(R); return; }  // Arena Builder override
-  const L=trackLayout(R);
-  if(L){ for(const o of L.obs) placeObstacle(o.x,o.z,o.kind); for(const rp of L.ramps) addRamp(rp.x,rp.z,rp.dir); return; }  // predefined track
-  if(gameMode!=='freeroam'){ for(let i=0;i<N_OBSTACLES;i++){ const a=rng()*Math.PI*2, r=0.4+rng()*(R-0.55); placeObstacle(Math.cos(a)*r,Math.sin(a)*r, rng()<0.45?'barrel':'tire'); } }  // random
-  addRandomRamps(R);
-}
-function groundHeightAt(x,z){
-  let best=0, ang=0;
-  for(const rp of ramps){
-    const dx=x-rp.cx, dz=z-rp.cz;
-    const lx = dx*Math.cos(rp.dir) - dz*Math.sin(rp.dir);
-    const lz = dx*Math.sin(rp.dir) + dz*Math.cos(rp.dir);
-    if(Math.abs(lx)<=rp.W/2 && lz>=-rp.Lh/2 && lz<=rp.Lh/2){
-      const hh=(lz+rp.Lh/2)/rp.Lh*rp.h; if(hh>best){ best=hh; ang=rp.ang; }
-    }
-  }
-  return {h:best, ang};
-}
-/* mesh collider arena GLB: 8 sinar horizontal dari mobil, dorong keluar kalau nembus dinding/rintangan model */
-const _ray=new THREE.Raycaster(), _corigin=new THREE.Vector3(), _cdirs=[];
-for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; _cdirs.push(new THREE.Vector3(Math.cos(a),0,Math.sin(a))); }
-function collideArenaMesh(){
-  if(!arenaCollide || !arenaModel || Math.abs(speed)<0.003) return;
-  const oy=arenaCenter.y+0.03; let hit=false;
-  for(const d of _cdirs){
-    _corigin.set(car.position.x,oy,car.position.z); _ray.set(_corigin,d); _ray.far=CAR_R+0.02;
-    const r=_ray.intersectObject(arenaModel,true);
-    if(r.length && r[0].distance<CAR_R){ const push=CAR_R-r[0].distance; car.position.x-=d.x*push; car.position.z-=d.z*push; hit=true; }
-  }
-  if(hit) speed*=0.5;
-}
-const _DOWN=new THREE.Vector3(0,-1,0); const _nrm=new THREE.Vector3();
-const DRIVE_MATS=new Set(['Cube','Mat.1','Mat.2','Mat.2_0','Mat.2_1','Mat.4_1','Mat.12']);  // aspal + strip start
-function floorHeightAt(x,z,baseY){             // {h: tinggi (rel arenaCenter.y), ok: aspal+datar+ada lantai}
-  if(!arenaModel) return {h:0,ok:true};
-  const oy=(baseY!==undefined?baseY:carY);
-  _corigin.set(x, arenaCenter.y+oy+0.2, z); _ray.set(_corigin,_DOWN); _ray.far=0.7;   // dari tepat di atas (bukan langit) -> ga kena banner/gantry
-  const r=_ray.intersectObject(arenaModel,true);
-  if(!r.length) return {h:0,ok:false};                       // ga ada lantai = tepi/jurang
-  const hit=r[0]; let flat=true;
-  if(hit.face){ _nrm.copy(hit.face.normal).transformDirection(hit.object.matrixWorld); flat=_nrm.y>0.6; } // miring = curb/tembok
-  const driv=hit.object.userData.drivable!==false;
-  return {h:hit.point.y-arenaCenter.y, ok: driv && flat};
-}
-let carShadow=null;
-function makeBlobShadow(){
-  const cv=document.createElement('canvas'); cv.width=cv.height=128;
-  const ctx=cv.getContext('2d'); const g=ctx.createRadialGradient(64,64,4,64,64,62);
-  g.addColorStop(0,'rgba(0,0,0,0.5)'); g.addColorStop(0.55,'rgba(0,0,0,0.25)'); g.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=g; ctx.fillRect(0,0,128,128);
-  const tex=new THREE.CanvasTexture(cv);
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(CAR_R*4.4,CAR_R*4.4),
-    new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,opacity:0.9}));
-  mesh.rotation.x=-Math.PI/2; mesh.renderOrder=2; mesh.visible=false; scene.add(mesh); return mesh;
-}
-function explodeBarrel(o,atSpeed){
-  spawnFlash(o.position);
-  spawnBurst(o.position,0xff6a1a,26,2.0); spawnBurst(o.position,0xffd24a,16,1.3); spawnSmoke(o.position,12,1.7);
-  try{ sfxCrash(Math.min(1.3,0.7+Math.abs(atSpeed))); }catch(e){}
-  for(const b of bots){ if(b.eliminated||!b.group) continue;
-    const d=Math.hypot(b.x-o.position.x,b.z-o.position.z);
-    if(d<0.4){ damageBot(b,22); const nx=(b.x-o.position.x)/(d||1),nz=(b.z-o.position.z)/(d||1); b.x+=nx*0.12; b.z+=nz*0.12; } }
-  scene.remove(o); const idx=obstacles.indexOf(o); if(idx>=0) obstacles.splice(idx,1);
+  clearObstacles();
+  if(gameMode==='freeroam') return;            // free roam: tanpa cone
+  const coneGeo=new THREE.ConeGeometry(0.045,0.09,18);
+  const coneMat=new THREE.MeshStandardMaterial({color:0xffa033,roughness:.5,emissive:0x3a1e00});
+  const place=(sx,sz)=>{ const o=new THREE.Mesh(coneGeo,coneMat);
+    if(calib){ const lp=sharedToLocal(sx,sz); o.position.set(lp.x,arenaCenter.y+0.045,lp.z); }
+    else o.position.set(arenaCenter.x+sx,arenaCenter.y+0.045,arenaCenter.z+sz);
+    o.userData.r=0.05; o.castShadow=true; scene.add(o); obstacles.push(o); };
+  if(customCones && customCones.length){ for(const c of customCones) place(c.x,c.z); }
+  else { for(let i=0;i<N_OBSTACLES;i++){ const a=rng()*Math.PI*2, r=0.4+rng()*(ARENA_RADIUS-0.55); place(Math.cos(a)*r,Math.sin(a)*r); } }
 }
 function clearObstacles(){obstacles.forEach(o=>scene.remove(o));obstacles.length=0;}
-function clearRamps(){ ramps.forEach(r=>scene.remove(r.group)); ramps.length=0; }
 function clearMarks(){marks.forEach(m=>scene.remove(m));marks.length=0;}
 function clearPowerups(){ powerups.forEach(p=>{ if(p.timer)clearTimeout(p.timer); scene.remove(p.mesh); }); powerups.length=0; }
-function clearWorld(){ if(arenaRing){scene.remove(arenaRing);arenaRing=null;} clearObstacles(); clearRamps(); clearMarks(); clearPowerups(); clearFlags();
-  for(const f of flashes) scene.remove(f.mesh); flashes.length=0;
+function clearWorld(){ if(arenaRing){scene.remove(arenaRing);arenaRing=null;} clearObstacles(); clearMarks(); clearPowerups();
   if(shieldMesh) shieldMesh.visible=false; clearBots();
   if(arenaModel){ scene.remove(arenaModel); arenaModel=null; }
   for(const id in remoteCars) removeRemote(id); }
@@ -1659,170 +1424,6 @@ function collectPowerup(p){
   p.timer=setTimeout(()=>{ if(carPlaced) placePowerup(p); }, 8000);   // respawn di titik baru
 }
 function shielded(){ return performance.now()<shieldUntil; }
-
-/* ---------- Free Roam mission: kumpulin 10 bendera (time attack) ---------- */
-const flagHud=$('flaghud'), flagItems=[]; let flagCount=0, flagTotal=10, flagStartT=0, flagActive=false;
-/* ---------- balapan lap (auto di track preset) ---------- */
-let raceActive=false, raceTotal=3, raceLaps=0, raceArmed=false, raceFinPrev=0, raceStartT=0, raceDone=false, finHalf=0.6, raceLocked=false, racePath=null;
-const finMid=new THREE.Vector3(), finDir=new THREE.Vector3(), finPerp=new THREE.Vector3(), _wpv=new THREE.Vector3();
-const RACE_PATH_A2=[[0.091,0.009],[0.381,0.196],[0.500,0.291],[0.540,0.437],[0.486,0.579],[0.359,0.663],[0.207,0.656],[0.089,0.561],[0.049,0.414],[0.091,0.009],[-0.399,-0.521],[-0.522,-0.610],[-0.569,-0.755],[-0.521,-0.899],[-0.398,-0.988],[-0.246,-0.988],[-0.124,-0.898],[-0.077,-0.754]];
-let pdias=[], pIdx=0, raceLine=null;     // semua diamond pemain (cyan) + garis balap
-function makeRaceDiamond(hex){
-  const g=new THREE.Group();
-  const m=new THREE.Mesh(new THREE.OctahedronGeometry(0.05), new THREE.MeshStandardMaterial({color:hex,emissive:hex,emissiveIntensity:0.9,metalness:0.3,roughness:0.25}));
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.075,0.008,8,24), new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:0.6}));
-  ring.rotation.x=Math.PI/2; g.add(m); g.add(ring); g.userData.spin=m; g.visible=false; scene.add(g); return g;
-}
-function diaY(o){ pathWorld(o,_wpv); const f=arenaModel?floorHeightAt(_wpv.x,_wpv.z,0):{h:0,ok:true}; return arenaCenter.y+(f.ok?f.h:0); }
-function buildRaceLine(){            // pita glow nyambungin waypoint = bentuk 8/omega keliatan
-  if(raceLine){ scene.remove(raceLine); raceLine=null; }
-  if(!racePath) return;
-  const pts=racePath.map(o=>{ pathWorld(o,_wpv); return new THREE.Vector3(_wpv.x, diaY(o)+0.05, _wpv.z); });
-  const curve=new THREE.CatmullRomCurve3(pts, true);
-  raceLine=new THREE.Mesh(new THREE.TubeGeometry(curve,160,0.02,6,true),
-    new THREE.MeshBasicMaterial({color:0x35ecff, transparent:true, opacity:0.55}));
-  raceLine.renderOrder=1; scene.add(raceLine);
-}
-function placeDiamondAt(d,o){ if(!d) return; pathWorld(o,_wpv); d.position.set(_wpv.x, diaY(o)+0.16, _wpv.z); d.visible=true; d.userData.pop=performance.now(); }
-function buildPlayerDiamonds(){
-  if(!racePath) return;
-  while(pdias.length<racePath.length) pdias.push(makeRaceDiamond(0x35ecff));
-  for(let i=0;i<racePath.length;i++){ placeDiamondAt(pdias[i], racePath[i]); pdias[i].userData.done=false; }
-  for(let i=racePath.length;i<pdias.length;i++) pdias[i].visible=false;
-}
-function animDiamond(d){ if(!d||!d.visible) return; if(d.userData.spin) d.userData.spin.rotation.y+=0.06;
-  const t=(performance.now()-(d.userData.pop||0))/260; const base=t<1?(0.2+0.8*t):1; d.scale.setScalar(base*(d.userData.cur?1.5:1)*(1+Math.sin(performance.now()*0.005)*0.08)); }
-function hideRaceDiamonds(){ for(const d of pdias) d.visible=false; for(const b of bots) if(b.dia)b.dia.visible=false; if(raceLine){ scene.remove(raceLine); raceLine=null; } }
-function checkRaceDiamonds(){
-  if(!raceActive||raceDone||raceLocked||!racePath||!car) return;
-  for(let i=0;i<racePath.length;i++){ const d=pdias[i]; if(!d)continue; d.userData.cur=(i===pIdx); animDiamond(d); }
-  const d=pdias[pIdx]; if(!d||!d.visible) return;
-  const dx=car.position.x-d.position.x, dz=car.position.z-d.position.z, R=ARENA_RADIUS*0.14;
-  if(dx*dx+dz*dz < R*R){
-    d.visible=false;
-    try{spawnFlash(d.position.clone());}catch(e){} try{spawnBurst(d.position,0x35ecff,12,0.9);}catch(e){} try{sfxPickup();}catch(e){}
-    pIdx++;
-    if(pIdx>=racePath.length){ pIdx=0; raceLaps++;
-      if(raceLaps>=raceTotal){ raceDone=true; hideRaceDiamonds(); finishRace(); return; }
-      updateLapHud(); try{showToast('LAP '+(raceLaps+1)+' / '+raceTotal);}catch(e){} buildPlayerDiamonds();  // pasang lagi utk lap berikut
-    }
-  }
-}
-function pathWorld(o,out){ const ay=(calib&&calib.yaw)||0, sx=o[0]*ARENA_RADIUS, sz=o[1]*ARENA_RADIUS;
-  out.x=arenaCenter.x+sx*Math.cos(ay)+sz*Math.sin(ay); out.z=arenaCenter.z+(-sx*Math.sin(ay)+sz*Math.cos(ay)); }
-function nearestWp(x,z){ if(!racePath) return 0; let bi=0,bd=1e9; for(let i=0;i<racePath.length;i++){ pathWorld(racePath[i],_wpv); const d=(_wpv.x-x)**2+(_wpv.z-z)**2; if(d<bd){bd=d;bi=i;} } return (bi+1)%racePath.length; }
-function setupRace(){
-  raceActive = !!(arenaCollide && arenaPresetUrl);     // cuma di track GLB preset
-  racePath = (raceActive && selectedArena==='a2') ? RACE_PATH_A2 : null;
-  if(!raceActive){ raceLocked=false; if(flagHud&&!flagActive) flagHud.style.display='none'; return; }
-  raceLaps=0; raceArmed=false; raceDone=false; raceFinPrev=-1;
-  finMid.set(car.position.x,arenaCenter.y,car.position.z);
-  finDir.set(Math.sin(heading),0,Math.cos(heading));    // arah balap
-  finPerp.set(Math.cos(heading),0,-Math.sin(heading));   // tegak lurus garis (lebar)
-  finHalf=ARENA_RADIUS*0.30;
-  if(racePath){                                  // pastiin arah jalur searah balap pemain
-    let ni=0,bd=1e9; for(let i=0;i<racePath.length;i++){ pathWorld(racePath[i],_wpv); const dd=(_wpv.x-finMid.x)**2+(_wpv.z-finMid.z)**2; if(dd<bd){bd=dd;ni=i;} }
-    const n=racePath.length; pathWorld(racePath[ni],_wpv); const ax=_wpv.x,az=_wpv.z; pathWorld(racePath[(ni+1)%n],_wpv);
-    if((_wpv.x-ax)*finDir.x+(_wpv.z-az)*finDir.z < 0) racePath=racePath.slice().reverse();   // kebalik -> balik urutan
-  }
-  for(const b of bots){ b.wp=nearestWp(b.x,b.z); }
-  if(racePath){
-    pIdx=nearestWp(car.position.x,car.position.z); buildPlayerDiamonds(); buildRaceLine();   // garis-8 + diamond cyan
-    for(const b of bots){ if(!b.dia) b.dia=makeRaceDiamond(0xff8a3d); placeDiamondAt(b.dia, racePath[b.wp]); }  // 1 orange per bot
-  } else hideRaceDiamonds();
-  raceLocked=true;                                       // kunci sampai countdown selesai
-  updateLapHud(); showRaceStart();
-}
-function showRaceStart(){
-  resBig.textContent='🏁 '+ (ARENAS.find(a=>a.id===selectedArena)?.name||'RACE'); resBig.className='big champ';
-  resSub.textContent=raceTotal+' lap • figure-8'; resCd.textContent='';
-  resStart.style.display='inline-block'; resAgain.style.display='none'; resHome.style.display='inline-block';
-  resultEl.classList.add('show');
-}
-function startCountdown(){
-  resStart.style.display='none'; resHome.style.display='none'; resSub.textContent=''; resCd.textContent='';
-  let n=3; resBig.textContent=String(n); resBig.className='big champ';
-  const iv=setInterval(()=>{ n--;
-    if(n>0){ resBig.textContent=String(n); try{sfxPickup();}catch(e){} }
-    else if(n===0){ resBig.textContent='GO!'; try{sfxPickup();}catch(e){} }
-    else { clearInterval(iv); hideResult(); raceLocked=false; raceStartT=performance.now(); for(const b of bots) b.speed=0; }
-  },800);
-}
-function updateLapHud(){ if(!flagHud) return;
-  if(!raceActive){ if(!flagActive) flagHud.style.display='none'; return; }
-  flagHud.style.display='flex'; flagHud.textContent='🏁 LAP '+Math.min(raceLaps+1,raceTotal)+' / '+raceTotal; }
-function finishRace(){ const secs=((performance.now()-raceStartT)/1000).toFixed(1);
-  raceActive=false; raceLocked=false; hideRaceDiamonds(); if(flagHud) flagHud.style.display='none';
-  showResult('🏁 FINISH!','champ', raceTotal+' lap • '+secs+'s', true); }
-function checkLap(){
-  if(!raceActive||raceDone||raceLocked||!car) return;
-  const rx=car.position.x-finMid.x, rz=car.position.z-finMid.z;
-  const rel=rx*finDir.x+rz*finDir.z, lat=rx*finPerp.x+rz*finPerp.z, dist=Math.hypot(rx,rz);
-  if(dist>ARENA_RADIUS*0.8) raceArmed=true;                       // udah capai loop seberang (figure-8) baru sah
-  if(raceArmed && raceFinPrev<0 && rel>=0 && Math.abs(lat)<finHalf){ // nyebrang garis finish maju
-    raceArmed=false; raceLaps++;
-    if(raceLaps>=raceTotal){ raceDone=true; finishRace(); }
-    else { updateLapHud(); try{showToast('LAP '+(raceLaps+1)+' / '+raceTotal);}catch(e){} try{sfxPickup();}catch(e){} if(racePath) buildPlayerDiamonds(); }
-  }
-  raceFinPrev=rel;
-}
-function updateDiamonds(){    // diamond cuma penanda garis-8 + boleh diambil (ga nahan lap)
-  if(!raceActive||raceLocked||!racePath) return;
-  for(const d of pdias){ if(!d||!d.visible) continue; d.userData.cur=false; animDiamond(d);
-    if(car){ const dx=car.position.x-d.position.x, dz=car.position.z-d.position.z, R=ARENA_RADIUS*0.14;
-      if(dx*dx+dz*dz<R*R){ d.visible=false; try{spawnBurst(d.position,0x35ecff,10,0.8);}catch(e){} try{sfxPickup();}catch(e){} } } }
-}
-function makeFlag(){
-  const g=new THREE.Group();
-  const core=new THREE.Mesh(new THREE.OctahedronGeometry(0.042,0),
-    new THREE.MeshStandardMaterial({color:0xffd24a,emissive:0xffae20,emissiveIntensity:.8,roughness:.25,metalness:.5}));
-  core.castShadow=true; g.add(core);
-  const ring=new THREE.Mesh(new THREE.RingGeometry(0.055,0.072,24).rotateX(-Math.PI/2),
-    new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,opacity:.55,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
-  ring.position.y=-0.038; g.add(ring); g.userData.core=core;
-  return g;
-}
-function clearFlags(){ for(const f of flagItems) scene.remove(f.mesh); flagItems.length=0; flagActive=false; updateFlagHud(); }
-function spawnFlags(){
-  for(const f of flagItems) scene.remove(f.mesh); flagItems.length=0;
-  flagCount=0; flagStartT=0; flagActive=true;
-  for(let i=0;i<flagTotal;i++){ const mesh=makeFlag(); scene.add(mesh);
-    let o,tries=0; do{ o=randInArena(); tries++; }while(Math.hypot(o.x,o.z)<0.4 && tries<24);   // jauh dari titik spawn
-    mesh.position.set(arenaCenter.x+o.x, arenaCenter.y+0.07, arenaCenter.z+o.z);
-    flagItems.push({mesh,taken:false}); }
-  updateFlagHud();
-}
-function updateFlags(dt){
-  if(!flagActive) return;
-  const t=performance.now()/1000;
-  for(const f of flagItems){ if(f.taken) continue;
-    const c=f.mesh.userData.core; c.rotation.y+=dt*2.2;
-    c.scale.setScalar(1+Math.sin(t*4+f.mesh.position.x*6)*0.18);                         // occulating
-    c.material.emissiveIntensity=0.6+0.5*(0.5+0.5*Math.sin(t*5+f.mesh.position.z*7));     // glow animated
-    f.mesh.position.y=arenaCenter.y+0.07+Math.sin(t*2.5+f.mesh.position.x*5)*0.015;
-    if(carPlaced&&!dead&&car){ const dx=car.position.x-f.mesh.position.x, dz=car.position.z-f.mesh.position.z;
-      if(Math.hypot(dx,dz)<0.1) collectFlag(f); }
-  }
-  if(flagStartT) updateFlagHud();
-}
-function collectFlag(f){
-  f.taken=true; scene.remove(f.mesh);
-  if(!flagStartT) flagStartT=performance.now();
-  flagCount++;
-  spawnFlash(f.mesh.position); spawnBurst(f.mesh.position,0xffd24a,18,1.1); try{ sfxPickup(); }catch(e){}
-  showToast('🚩 '+flagCount+' / '+flagTotal);
-  updateFlagHud();
-  if(flagCount>=flagTotal){ flagActive=false;
-    const secs=((performance.now()-flagStartT)/1000).toFixed(1);
-    showResult('🏁 Cleared!','champ','All '+flagTotal+' flags in '+secs+'s', true); }
-}
-function updateFlagHud(){
-  if(!flagHud) return;
-  if(gameMode!=='freeroam' || !flagActive){ flagHud.style.display='none'; return; }
-  flagHud.style.display='block';
-  const secs = flagStartT ? ((performance.now()-flagStartT)/1000).toFixed(1) : '0.0';
-  flagHud.textContent='🚩 '+flagCount+'/'+flagTotal+'  ·  '+secs+'s';
-}
 function dropMark(localX){
   const p=car.localToWorld(new THREE.Vector3(localX,0.0015,-0.062));
   let m; if(marks.length>=MAX_MARKS){m=marks.shift();}else{m=new THREE.Mesh(markGeo,markMat);scene.add(m);}
@@ -1862,8 +1463,8 @@ function addUnderGlow(group,color){
 
 /* ---------- health (server-authoritative; client only displays) ---------- */
 function updateHpBar(){ const h=Math.max(0,Math.round(ownHP)); hpfill.style.height=h+'%'; hptxt.textContent=h; }
-function enterDead(){ if(raceActive) return; dead=true; speed=0; statusT.textContent='Wrecked! Respawning…'; if(car){ spawnBurst(car.position,0xff5a30,26,1.4); car.visible=false; } }
-function exitDead(){ dead=false; if(car){ car.position.copy(arenaCenter); heading=0; car.rotation.set(0,0,0); car.visible=true; } speed=0; carY=0;vy=0;airborne=false;onRamp=false;carPitch=0; statusT.textContent='Race'; }
+function enterDead(){ dead=true; speed=0; statusT.textContent='Wrecked! Respawning…'; if(car){ spawnBurst(car.position,0xff5a30,26,1.4); car.visible=false; } }
+function exitDead(){ dead=false; if(car){ car.position.copy(arenaCenter); heading=0; car.rotation.y=0; car.visible=true; } speed=0; statusT.textContent='Race'; }
 // local combat (dipakai di mode P2P gratis; di mode WS damage diatur server)
 function localDamage(amt){
   if(dead||eliminated) return;
@@ -1885,10 +1486,9 @@ function resetRound(){
   eliminated=false; dead=false; ownHP=100; nitro=100; shieldUntil=0; speed=0; throttleInput=0;
   if(car){ const a=Math.random()*Math.PI*2, rr=0.45;          // sebar posisi biar tidak numpuk
     car.position.set(arenaCenter.x+Math.cos(a)*rr, arenaCenter.y, arenaCenter.z+Math.sin(a)*rr);
-    heading=0; car.rotation.set(0,0,0); car.visible=true; carY=0;vy=0;airborne=false;onRamp=false;carPitch=0; }
+    heading=0; car.rotation.y=0; car.visible=true; }
   for(const b of bots){ if(b.timer)clearTimeout(b.timer); b.hp=100; b.eliminated=false; b.speed=0; placeBot(b); botLabelHp(b); if(b.group)b.group.visible=true; }
   updateHpBar(); updateNitroBar(); hideResult(); roundResolving=false; roundPlayers=0;
-  if(gameMode==='freeroam'){ carY=0;vy=0;airborne=false; if(car){car.position.set(arenaCenter.x,arenaCenter.y,arenaCenter.z); heading=0; car.rotation.set(0,0,0);} if(flagMissionOn) spawnFlags(); }
   statusT.textContent='Race';
 }
 function updateMatch(){
@@ -1939,8 +1539,7 @@ function endMatch(winnerId){
 function showResult(title,cls,sub,champ){
   resBig.textContent=title; resBig.className='big '+(cls||'');
   resSub.textContent=sub||''; resCd.textContent='';
-  if(resStart) resStart.style.display='none';
-  resAgain.style.display='inline-block'; resHome.style.display='inline-block';   // selalu ada opsi Play again + Home
+  resAgain.style.display='inline-block';   // selalu ada opsi Play again di tiap game-over
   resultEl.classList.add('show');
 }
 function hideResult(){ resultEl.classList.remove('show'); resCd.textContent=''; }
@@ -1949,18 +1548,7 @@ function countdownResult(sec){ let s=sec; resCd.textContent='New round in '+s+'�
     resCd.textContent='New round in '+s+'…'; },1000); }
 
 /* ---------- AI bots (lawan latihan, mode solo) ---------- */
-function placeBot(b){
-  if(arenaCollide && arenaSpawn){                                   // di track: taruh di garis start, samping pemain
-    const ay=(calib&&calib.yaw)||0, hp=(arenaSpawn.yaw||0)+ay;
-    const sx=(arenaSpawn.x||0)*ARENA_RADIUS, sz=(arenaSpawn.z||0)*ARENA_RADIUS;
-    let wx=arenaCenter.x+sx*Math.cos(ay)+sz*Math.sin(ay), wz=arenaCenter.z+(-sx*Math.sin(ay)+sz*Math.cos(ay));
-    wx+=Math.cos(hp)*0.16; wz+=-Math.sin(hp)*0.16;                   // geser samping biar ga numpuk
-    b.x=wx; b.z=wz; b.heading=hp; b.speed=0;
-    const bf=arenaModel?floorHeightAt(b.x,b.z,0):{h:0};
-    if(b.group){ b.group.position.set(b.x,arenaCenter.y+(bf.h||0),b.z); b.group.rotation.y=b.heading; }
-    return;
-  }
-  const a=Math.random()*Math.PI*2, r=0.4+Math.random()*(ARENA_RADIUS-0.6);
+function placeBot(b){ const a=Math.random()*Math.PI*2, r=0.4+Math.random()*(ARENA_RADIUS-0.6);
   b.x=arenaCenter.x+Math.cos(a)*r; b.z=arenaCenter.z+Math.sin(a)*r; b.heading=Math.random()*Math.PI*2; b.speed=0;
   if(b.group){ b.group.position.set(b.x,arenaCenter.y,b.z); b.group.rotation.y=b.heading; } }
 async function spawnBots(){
@@ -1968,7 +1556,7 @@ async function spawnBots(){
   for(let i=0;i<botCount;i++){
     const color = i===0?0xc85cff:0xff7ad9;
     const g=await buildSharedCar(color); addUnderGlow(g,color); addLabel(g,'Bot '+(i+1),100); g.visible=true; scene.add(g);
-    const b={id:'bot'+(i+1),name:'Bot '+(i+1),group:g,wheels:g.userData.all||[],x:0,z:0,heading:0,speed:0,hp:100,score:0,eliminated:false,aggr:0.25+Math.random()*0.35,timer:null};
+    const b={id:'bot'+(i+1),name:'Bot '+(i+1),group:g,wheels:g.userData.all||[],x:0,z:0,heading:0,speed:0,hp:100,score:0,eliminated:false,aggr:Math.random(),timer:null};
     bots.push(b); placeBot(b);
   }
   renderBoardP2P();
@@ -1983,52 +1571,26 @@ function botKO(b){
 }
 function updateBots(dt){
   if(!bots.length) return;
-  if(raceLocked) return;                       // beku pas countdown START
   for(const b of bots){
     if(b.eliminated||!b.group) continue;
-    // target: di track -> ikutin jalur figure-8 (waypoint); selain itu kejar pemain
-    const byh=b.group.position.y-arenaCenter.y;
-    let desired;
-    if(raceActive && racePath){
-      if(b.wp==null) b.wp=0;
-      if(b.dia) animDiamond(b.dia);
-      pathWorld(racePath[b.wp],_wpv);
-      if(Math.hypot(_wpv.x-b.x,_wpv.z-b.z) < ARENA_RADIUS*0.17){ b.wp=(b.wp+1)%racePath.length; if(b.dia)placeDiamondAt(b.dia,racePath[b.wp]); pathWorld(racePath[b.wp],_wpv); }
-      desired=Math.atan2(_wpv.x-b.x, _wpv.z-b.z);
-    } else if(raceActive && arenaModel){
-      const la=0.30, hx=Math.sin(b.heading), hz=Math.cos(b.heading);
-      if(floorHeightAt(b.x+hx*la,b.z+hz*la,byh).ok){ desired=b.heading; }   // depan aspal -> lurus
-      else { const lh=b.heading+0.7, rh=b.heading-0.7;
-        const lOk=floorHeightAt(b.x+Math.sin(lh)*la,b.z+Math.cos(lh)*la,byh).ok;
-        const rOk=floorHeightAt(b.x+Math.sin(rh)*la,b.z+Math.cos(rh)*la,byh).ok;
-        desired = lOk? lh : (rOk? rh : b.heading+Math.PI*0.6); }              // belok ke arah aspal
-    } else {
-      let tx=arenaCenter.x, tz=arenaCenter.z;
-      if(carPlaced&&car&&car.visible&&!dead&&!eliminated){ tx=car.position.x; tz=car.position.z; }
-      const ex=b.x-arenaCenter.x, ez=b.z-arenaCenter.z;
-      if(gameMode==='sumo' && Math.hypot(ex,ez)>ARENA_RADIUS*0.78){ tx=arenaCenter.x; tz=arenaCenter.z; }
-      desired=Math.atan2(tx-b.x, tz-b.z);
-    }
+    // target: kejar pemain; di sumo jauhi tepi
+    let tx=arenaCenter.x, tz=arenaCenter.z;
+    if(carPlaced&&car&&car.visible&&!dead&&!eliminated){ tx=car.position.x; tz=car.position.z; }
+    const ex=b.x-arenaCenter.x, ez=b.z-arenaCenter.z;
+    if(gameMode==='sumo' && Math.hypot(ex,ez)>ARENA_RADIUS*0.78){ tx=arenaCenter.x; tz=arenaCenter.z; }
+    const dx=tx-b.x, dz=tz-b.z; const desired=Math.atan2(dx,dz);
     let dh=((desired-b.heading+Math.PI)%(Math.PI*2))-Math.PI; if(dh>Math.PI)dh-=Math.PI*2;
     b.heading += Math.max(-BOT_TURN*dt, Math.min(BOT_TURN*dt, dh));
     const want=BOT_MAXSPD*(0.7+0.3*b.aggr);
     b.speed += (want-b.speed)*2.0*dt;
-    const bpx=b.x, bpz=b.z;
     b.x += Math.sin(b.heading)*b.speed*dt; b.z += Math.cos(b.heading)*b.speed*dt;
     // bounds
-    let botY=byh;
     if(gameMode==='freeroam'){ /* roam bebas */ }
     else if(inMatch() && gameMode==='sumo'){ if(outsideArena(b.x,b.z,0.03)){ botKO(b); continue; } }
-    else if(arenaCollide && arenaModel){                 // track GLB: nempel road; ga di-revert biar tetep ngejar diamond
-      const bf=floorHeightAt(b.x,b.z,byh);
-      if(bf.ok) botY=bf.h; else b.speed*=0.85;
-    }
     else { const c=clampArena(b.x,b.z,CAR_R); if(c.hit){ b.x=c.x; b.z=c.z; b.heading+=Math.PI*0.6; b.speed*=0.5; } }
-    // obstacles (tong api meledak kalau bot nabrak kenceng)
+    // obstacles
     for(const o of obstacles){ const ox=b.x-o.position.x,oz=b.z-o.position.z,d=Math.hypot(ox,oz),min=CAR_R+o.userData.r;
-      if(d<min&&d>1e-4){ const nx=ox/d,nz=oz/d; b.x=o.position.x+nx*min; b.z=o.position.z+nz*min;
-        if(o.userData.kind==='barrel' && Math.abs(b.speed)>0.12){ b.speed*=-0.5; damageBot(b,14); explodeBarrel(o,b.speed); break; }
-        b.speed*=0.6; } }
+      if(d<min&&d>1e-4){ const nx=ox/d,nz=oz/d; b.x=o.position.x+nx*min; b.z=o.position.z+nz*min; b.speed*=0.6; } }
     // bot-bot: pisah + saling lukai/dorong (biar ronde bisa selesai walau pemain KO)
     for(const o2 of bots){ if(o2===b||o2.eliminated||!o2.group)continue;
       const ox=b.x-o2.x,oz=b.z-o2.z,d=Math.hypot(ox,oz),min=CAR_R*2;
@@ -2040,7 +1602,7 @@ function updateBots(dt){
         }
       }
     }
-    b.group.position.set(b.x,arenaCenter.y+botY,b.z); b.group.rotation.y=b.heading;
+    b.group.position.set(b.x,arenaCenter.y,b.z); b.group.rotation.y=b.heading;
     if(b.wheels.length){ const sp=(b.speed*dt)/WHEEL_R; for(const w of b.wheels) w.rotation.x+=sp; }
   }
 }
@@ -2090,28 +1652,6 @@ function updateParticles(dt){
     else { p.vel.y-=1.4*dt; p.mesh.position.addScaledVector(p.vel,dt);
       p.mesh.material.opacity=t; p.mesh.scale.setScalar(0.4+t*0.9); }
   }
-}
-function spawnDust(x,z){
-  let p=PARTICLES.find(q=>!q.alive);
-  if(!p){ if(PARTICLES.length>=PMAX) return;
-    const m=new THREE.Mesh(pGeo,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));
-    m.renderOrder=8; scene.add(m); p={mesh:m,vel:new THREE.Vector3(),life:0,maxLife:1,alive:false,smoke:false}; PARTICLES.push(p); }
-  p.smoke=true; p.mesh.material.blending=THREE.NormalBlending; p.mesh.material.color.setHex(0xcbb78d);
-  p.mesh.position.set(x,arenaCenter.y+0.012,z);
-  const a=Math.random()*Math.PI*2, sp=0.05+Math.random()*0.09;
-  p.vel.set(Math.cos(a)*sp,0.05+Math.random()*0.08,Math.sin(a)*sp);
-  p.maxLife=p.life=0.4+Math.random()*0.3; p.alive=true; p.mesh.visible=true; p.mesh.scale.setScalar(0.7);
-}
-function spawnFlash(pos){
-  const geo=new THREE.RingGeometry(0.02,0.05,24).rotateX(-Math.PI/2);
-  const mat=new THREE.MeshBasicMaterial({color:0xffb24a,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-  const m=new THREE.Mesh(geo,mat); m.position.copy(pos); m.position.y=arenaCenter.y+0.02; m.renderOrder=10; scene.add(m);
-  flashes.push({mesh:m,life:0.38,maxLife:0.38});
-}
-function updateFlashes(dt){
-  for(let i=flashes.length-1;i>=0;i--){ const f=flashes[i]; f.life-=dt;
-    if(f.life<=0){ scene.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh.material.dispose(); flashes.splice(i,1); continue; }
-    const t=f.life/f.maxLife, s=1+(1-t)*7; f.mesh.scale.set(s,s,s); f.mesh.material.opacity=t*0.9; }
 }
 function spark(x,z,color){
   const now=performance.now(); if(now-lastSparkT<110) return; lastSparkT=now;
@@ -2218,13 +1758,6 @@ function sfxCrash(intensity){
   const og=audioCtx.createGain(); og.gain.setValueAtTime(v*0.9,now); og.gain.exponentialRampToValueAtTime(0.001,now+0.17);
   o.connect(og); og.connect(master); o.start(); o.stop(now+0.19);
 }
-function sfxPickup(){
-  if(!audioCtx||muted) return; const now=audioCtx.currentTime;
-  const o=audioCtx.createOscillator(); o.type='triangle';
-  o.frequency.setValueAtTime(680,now); o.frequency.exponentialRampToValueAtTime(1360,now+0.11);
-  const g=audioCtx.createGain(); g.gain.setValueAtTime(0.0001,now); g.gain.exponentialRampToValueAtTime(0.32,now+0.02); g.gain.exponentialRampToValueAtTime(0.001,now+0.2);
-  o.connect(g); g.connect(master); o.start(); o.stop(now+0.22);
-}
 function toggleMute(){
   muted=!muted; muteBtn.textContent=muted?'🔇':'🔊';
   if(audioCtx) master.gain.setTargetAtTime(muted?0:0.9,audioCtx.currentTime,0.05);
@@ -2244,18 +1777,16 @@ function render(t,frame){
       if(surfaceFound){ surfaceFound=false; dot.className='dot searching'; statusT.textContent='Looking for a surface…'; placeBtn.disabled=true; } }
   } else if(carPlaced){ reticle.visible=false; }
 
-  if(carPlaced&&car){ updateWheel(dt); driveCar(dt); updateAudio(); updatePowerups(dt); updateFlags(dt); }
+  if(carPlaced&&car){ updateWheel(dt); driveCar(dt); updateAudio(); updatePowerups(dt); }
   if(bots.length&&carPlaced) updateBots(dt);
   if(isMP&&calib) updateRemotes(dt);
   if(inMatch()&&carPlaced) updateMatch();
-  updateParticles(dt); updateFlashes(dt);
-  if(arenaRing&&arenaRing.userData.core){ arenaRing.userData.core.material.opacity=0.7+0.28*Math.sin(performance.now()/600); }
+  updateParticles(dt);
   renderer.render(scene,camera);
 }
 
 function driveCar(dt){
   if(dead){ speed=0; spdT.textContent='0.0 m/s'; if(speedoT) speedoT.textContent='0'; return; }
-  if(raceLocked){ throttleInput=0; steerInput=0; speed=0; }   // beku pas countdown START
   // nitro boost
   const boosting = nitroSwipe && gasHeld && nitro>0;
   boost = boosting ? 1.9 : 1;
@@ -2271,7 +1802,6 @@ function driveCar(dt){
   if(Math.abs(speed)<.001) speed=0;
   // mundur dibiarkan spt sekarang (udah benar), maju di-flip biar benar juga: pakai -steer*speed
   heading+=-steerInput*speed*TURN_RATE*dt;
-  const px=car.position.x, pz=car.position.z;     // simpan posisi sebelum gerak (buat block sisi ramp)
   car.position.x+=Math.sin(heading)*speed*dt;
   car.position.z+=Math.cos(heading)*speed*dt;
   // arena bounds (free roam: tanpa batas; sumo: keluar = KO; lainnya: mentok)
@@ -2280,59 +1810,15 @@ function driveCar(dt){
   else if(inMatch() && gameMode==='sumo'){
     if(!eliminated && outsideArena(car.position.x,car.position.z,0.03)){ spawnBurst(car.position,0xffd24a,20,1.2); handleKO(); return; }
   } else { const c=clampArena(car.position.x,car.position.z,CAR_R); if(c.hit){ car.position.x=c.x; car.position.z=c.z; speed*=-0.35; } }
-  // ---- vertical physics: ramp + jump (gravity) ----
-  if(arenaCollide && arenaModel){               // arena GLB: cuma boleh di aspal, bisa nyusur tembok, ga jatuh keluar
-    const UP=0.03, DOWN=0.06;                    // ambang curb (naik) & tepi (turun)
-    const okF=(f)=> f.ok && f.h<=carY+UP && f.h>=carY-DOWN;
-    const f=floorHeightAt(car.position.x,car.position.z);
-    if(Math.abs(speed)>0.004 && !okF(f)){
-      const fX=floorHeightAt(car.position.x,pz), fZ=floorHeightAt(px,car.position.z);
-      if(okF(fX)){ car.position.z=pz; carY+=(fX.h-carY)*Math.min(1,dt*16); }       // nyusur sumbu X
-      else if(okF(fZ)){ car.position.x=px; carY+=(fZ.h-carY)*Math.min(1,dt*16); }  // nyusur sumbu Z
-      else { car.position.x=px; car.position.z=pz; speed*=-0.2; }                   // mentok total
-    } else { carY += (f.h-carY)*Math.min(1,dt*16); }
-    onRamp=false; car.position.y=arenaCenter.y+carY;
-  } else {
-  const gnd=groundHeightAt(car.position.x,car.position.z);
-  if(airborne){
-    carY+=vy*dt; vy-=GRAV*dt;
-    const land=Math.max(gnd.h,0);
-    if(carY<=land){ const impact=vy; carY=land; vy=0; airborne=false; onRamp=gnd.h>0.002;
-      if(impact<-0.6){ spawnSmoke(new THREE.Vector3(car.position.x,arenaCenter.y+0.02,car.position.z),5,1); try{sfxCrash(0.3);}catch(e){} } }
-  } else {
-    const MAXSTEP=0.02;                              // lip maksimum yg bisa dinaiki tanpa ramp
-    if(gnd.h>0.002){                                 // lagi di atas footprint ramp
-      if(gnd.h > carY+MAXSTEP){                       // nabrak sisi tinggi/belakang -> jadi tembok
-        car.position.x=px; car.position.z=pz; speed*=-0.3; onRamp=false;
-      } else { carY=gnd.h; onRamp=true; lastRampAng=gnd.ang; }   // naik/turun mulus ngikutin slope
-    } else {                                          // di luar footprint ramp
-      if(carY>0.012){ airborne=true; vy=Math.abs(speed)*Math.sin(lastRampAng||0.5)*RAMP_LAUNCH+0.05; } // lepas ujung atas = lompat
-      else { carY=0; onRamp=false; }
-    }
-  }
-  car.position.y=arenaCenter.y+carY;
-  }
-  let pitchTarget = airborne ? Math.max(-0.55,Math.min(0.55,-vy*1.6)) : (onRamp? -lastRampAng : 0);
-  carPitch += (pitchTarget-carPitch)*Math.min(1,dt*10);
-  // obstacle collision (ban = bumper, tong api = MELEDAK; lompati kalau lagi terbang di atasnya)
+  // obstacle collision (+ damage saat kena cone)
   for(const o of obstacles){
-    if(carY > (o.userData.top||0.12)) continue;                  // jumped over it
     const ox=car.position.x-o.position.x,oz=car.position.z-o.position.z,d=Math.hypot(ox,oz),min=CAR_R+o.userData.r;
     if(d<min&&d>1e-4){const nx=ox/d,nz=oz/d;car.position.x=o.position.x+nx*min;car.position.z=o.position.z+nz*min;
-      if(o.userData.kind==='barrel' && Math.abs(speed)>0.14){
-        if(!SERVER_URL && !shielded()) localDamage(18+Math.abs(speed)*30);   // tong langsung ilang -> selalu ngurangin HP sekali
-        lastObsHitT=performance.now();
-        const blast=0.10+Math.abs(speed)*0.18;
-        car.position.x+=nx*blast; car.position.z+=nz*blast;   // mental ke belakang
-        if(!airborne){ airborne=true; vy=0.30; }              // ke-pental naik dikit
-        speed*=-0.55;
-        explodeBarrel(o,speed); break;
-      }
       if(Math.abs(speed)>0.1) spark((car.position.x+o.position.x)/2,(car.position.z+o.position.z)/2,0xffae42);
       if(Math.abs(speed)>0.25){ sfxCrash(Math.abs(speed)*0.45); spawnSmoke(o.position,5,1); }
       const nowO=performance.now();
       if(!SERVER_URL && !shielded() && Math.abs(speed)>0.15 && nowO-lastObsHitT>HIT_COOLDOWN){
-        lastObsHitT=nowO; localDamage(o.userData.kind==='tire'?2:4+Math.abs(speed)*25);
+        lastObsHitT=nowO; localDamage(4+Math.abs(speed)*25);
       }
       speed*=-0.3;}
   }
@@ -2376,21 +1862,12 @@ function driveCar(dt){
             b.x-=nx*(0.12+myV*0.16); b.z-=nz*(0.12+myV*0.16);            // dorong bot keluar (nitro nambah speed)
             car.position.x+=nx*(botV*0.10); car.position.z+=nz*(botV*0.10);
           } else if(myV>=botV){ myScore++; renderBoardP2P(); damageBot(b,5+myV*45); }   // aku nabrak bot
-          else { b.score++; renderBoardP2P(); if(!shielded()) localDamage((raceActive?2:5)+botV*(raceActive?12:45)); } // bot nabrak aku (lebih jinak pas balapan)
+          else { b.score++; renderBoardP2P(); if(!shielded()) localDamage(5+botV*45); } // bot nabrak aku
         }
       }
     }
   }
-  // collideArenaMesh();  // diganti whitelist lantai (anti-macet di passage sempit)
-  car.rotation.set(carPitch, heading, 0);
-  if(raceActive){ checkLap(); if(racePath) updateDiamonds(); }
-  if(carShadow){ carShadow.visible=car.visible&&carPlaced;
-    const groundY=arenaCenter.y+((arenaCollide&&arenaModel)?carY:0);
-    carShadow.position.set(car.position.x,groundY+0.012,car.position.z);
-    const air=Math.max(0,car.position.y-groundY); carShadow.scale.setScalar(Math.max(0.45,1/(1+air*6))); }
-  flameTick++; if((flameTick&1)===0){ for(const o of obstacles){ const f=o.userData.flame; if(f){ f.scale.y=0.75+Math.random()*0.55; f.material.opacity=0.7+Math.random()*0.3; } } }
-  if(!airborne && Math.abs(speed)>0.12 && (flameTick%3===0))   // debu dari ban pas jalan
-    spawnDust(car.position.x-Math.sin(heading)*0.07, car.position.z-Math.cos(heading)*0.07);
+  car.rotation.y=heading;
   const steerAngle=steerInput*STEER_MAX;
   for(const p of frontWheels) p.rotation.y=steerAngle;
   const spin=(speed*dt)/WHEEL_R;
