@@ -5,16 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>RC Arena · Markerless AR · Multiplayer</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Russo+One&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
   :root{
-    --bg:#0b0e13;--panel:rgba(14,18,25,.72);--stroke:rgba(255,255,255,.12);
-    --ink:#eef2f6;--muted:#8b97a6;--signal:#ff6b4a;--lock:#34e0c4;
-    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;
-    --sans:"Space Grotesk",system-ui,-apple-system,sans-serif;
+    --bg:#090a0f;--panel:rgba(18,21,30,.74);--stroke:rgba(255,255,255,.14);
+    --ink:#f3f5fa;--muted:#8b93a6;--signal:#ff5a2e;--lock:#23e3ff;
+    --volt:#ffe14d;--magenta:#ff2d7e;--cyan:#23e3ff;--lime:#5dff8b;
+    --mono:"Space Mono",ui-monospace,Menlo,monospace;
+    --sans:"Rajdhani",system-ui,-apple-system,sans-serif;
+    --display:"Russo One","Rajdhani",sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;overflow:hidden}
-  body{background:var(--bg);color:var(--ink);font-family:var(--sans);
+  body{background:
+      radial-gradient(130% 90% at 50% -15%, rgba(35,227,255,.07), transparent 55%),
+      radial-gradient(120% 80% at 90% 110%, rgba(255,45,126,.07), transparent 55%),
+      repeating-linear-gradient(118deg, rgba(255,255,255,.022) 0 2px, transparent 2px 28px),
+      var(--bg);
+    color:var(--ink);font-family:var(--sans);font-size:16px;
     -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;touch-action:none}
   canvas{display:block}
   .hud{position:fixed;inset:0;pointer-events:none;z-index:10}
@@ -27,6 +34,9 @@
   .dot.locked,.dot.drive{background:var(--lock);box-shadow:0 0 12px var(--lock)}
   @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
   .players{color:var(--lock)} .spd{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
+  .sysbtn{margin-left:8px;width:26px;height:26px;border-radius:8px;border:1px solid var(--stroke);
+    background:rgba(11,14,19,.6);color:var(--ink);font-size:13px;line-height:1;cursor:pointer;pointer-events:auto}
+  .sysbtn:active{transform:scale(.9)}
   .hint{position:absolute;left:50%;bottom:40%;transform:translateX(-50%);font-size:13px;text-align:center;
     background:var(--panel);border:1px solid var(--stroke);padding:9px 16px;border-radius:999px;
     backdrop-filter:blur(12px);transition:opacity .3s;max-width:80vw}
@@ -42,13 +52,43 @@
     justify-content:space-between;padding:0 22px calc(env(safe-area-inset-bottom) + 26px);pointer-events:auto}
   .jlbl{position:absolute;left:0;right:0;bottom:-18px;text-align:center;font-family:var(--mono);
     font-size:9px;letter-spacing:.12em;color:var(--muted)}
+  .pedals{display:flex;flex-direction:column;gap:12px}
+  .pedal{width:96px;height:62px;border-radius:18px;border:1px solid var(--stroke);
+    font-family:var(--sans);font-weight:700;font-size:16px;letter-spacing:.04em;cursor:pointer;
+    backdrop-filter:blur(10px);transition:transform .08s,filter .08s;color:#0b0e13}
+  .pedal:active{transform:scale(.94)}
+  .pedal.gas{background:linear-gradient(180deg,#7af0c0,#34e0c4)}
+  .pedal.brake{background:linear-gradient(180deg,#ff8a6a,#ff6b4a)}
+  .pedal.on{filter:brightness(1.25)}
+  .wheel{width:132px;height:132px;border-radius:50%;touch-action:none;cursor:grab;
+    background:radial-gradient(circle at 50% 50%,rgba(20,26,34,.5),rgba(11,14,19,.72));
+    border:1px solid var(--stroke);backdrop-filter:blur(10px);display:grid;place-items:center;
+    will-change:transform}
+  .wheel:active{cursor:grabbing}
+  .wheel svg{width:88%;height:88%;pointer-events:none}
   .topctrl{position:absolute;top:calc(env(safe-area-inset-top) + 46px);right:14px;display:none;
     align-items:center;gap:8px;pointer-events:auto}
+  .board{position:absolute;top:calc(env(safe-area-inset-top) + 46px);left:14px;display:none;
+    background:var(--panel);border:1px solid var(--stroke);border-radius:12px;backdrop-filter:blur(10px);
+    padding:8px 10px;min-width:118px;pointer-events:none}
+  .brow{display:flex;justify-content:space-between;gap:14px;font-size:12px;color:var(--ink);padding:2px 0}
+  .brow b{font-variant-numeric:tabular-nums;color:var(--lock)}
   .hpbar{position:relative;width:120px;height:18px;border-radius:9px;overflow:hidden;
     border:1px solid var(--stroke);background:rgba(11,14,19,.7);backdrop-filter:blur(8px)}
   .hpfill{position:absolute;inset:0;width:100%;transform-origin:left;background:linear-gradient(90deg,#34e0c4,#9be86f);transition:width .15s}
   .hptxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-family:var(--mono);font-size:10px;color:#04201b;font-weight:700}
+  .nbar{position:relative;width:84px;height:18px;border-radius:9px;overflow:hidden;
+    border:1px solid var(--stroke);background:rgba(11,14,19,.7);backdrop-filter:blur(8px)}
+  .nfill{position:absolute;inset:0;width:100%;background:linear-gradient(90deg,#4ab8ff,#8fd6ff);transition:width .1s}
+  .ntxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:9px;color:#04203a;font-weight:700;letter-spacing:.08em}
+  .nitrobtn{align-self:flex-end;width:74px;height:74px;border-radius:50%;border:none;cursor:pointer;
+    background:linear-gradient(180deg,#8fd6ff,#4ab8ff);color:#04203a;font-family:var(--sans);
+    font-weight:800;font-size:11px;line-height:1.1;box-shadow:0 4px 18px rgba(74,184,255,.45);
+    transition:transform .08s,filter .08s}
+  .nitrobtn:active{transform:scale(.92)} .nitrobtn.on{filter:brightness(1.3)}
+  .nitrobtn:disabled{filter:grayscale(.7) brightness(.7);box-shadow:none}
   .iconbtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--stroke);
     background:var(--panel);backdrop-filter:blur(10px);color:var(--ink);font-size:17px;cursor:pointer}
   .iconbtn:active{transform:scale(.92)}
@@ -89,31 +129,175 @@
   .mp button.act{background:var(--lock);color:#04201b;border:none}
   .mp .st{margin-top:10px;font-size:12.5px;color:var(--muted)}
   .mp .st b{color:var(--lock)}
+  .modes{display:flex;gap:8px;margin-top:12px}
+  .modebtn{flex:1;height:42px !important;padding:0 6px !important;font-size:12.5px !important;
+    border-radius:12px !important;opacity:.55;transition:opacity .12s,border-color .12s}
+  .modebtn.on{opacity:1;border-color:var(--lock) !important;background:rgba(52,224,196,.12) !important;color:var(--ink) !important}
+  .result{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;text-align:center;background:rgba(6,8,11,.72);backdrop-filter:blur(6px);padding:24px}
+  .result.show{display:flex}
+  .result .big{font-family:var(--sans);font-weight:800;font-size:34px;letter-spacing:-.02em;color:var(--signal)}
+  .result .big.win{color:var(--lock)} .result .big.champ{color:#ffd24a}
+  .result .sub{font-family:var(--mono);font-size:13px;color:var(--muted)}
+  .result .cd{font-family:var(--mono);font-size:12px;color:var(--ink);opacity:.7;margin-top:6px}
+  .result .again{margin-top:14px;height:46px;padding:0 22px;border-radius:14px;border:none;
+    background:var(--lock);color:#04201b;font-family:var(--sans);font-weight:700;font-size:15px;cursor:pointer;display:none}
   .err{display:none;margin-top:18px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,107,74,.4);
     background:rgba(255,107,74,.08);color:#ffb9a8;font-size:13px;line-height:1.5}
   .err b{color:var(--signal)}
+
+  /* ============ ARCADE-RACE SKIN ============ */
+  .statusbar{font-family:var(--mono);letter-spacing:.1em}
+  .gate{background:
+      radial-gradient(130% 80% at 50% -10%, rgba(35,227,255,.10), transparent 55%),
+      radial-gradient(100% 70% at 100% 100%, rgba(255,45,126,.08), transparent 55%),
+      var(--bg)}
+  .gate .kicker{color:var(--volt);font-family:var(--mono);letter-spacing:.24em}
+  .title .logo{font-family:var(--display);font-weight:400;font-size:clamp(52px,17vw,92px);line-height:.88;
+    letter-spacing:.005em;color:#fff;margin:10px 0 0;
+    text-shadow:0 0 22px rgba(35,227,255,.5), 3px 3px 0 var(--magenta), -1px -1px 0 rgba(255,225,77,.5)}
+  .flagband{height:13px;margin:14px 0 16px;border-radius:3px;
+    background:repeating-conic-gradient(#f3f5fa 0% 25%, #11131a 0% 50%) 0/15px 15px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.12),0 6px 22px rgba(0,0,0,.5)}
+  .gate p{color:var(--muted);font-size:16px;line-height:1.45;max-width:40ch}
+  .mp{margin-top:16px;padding:16px;border:1px solid var(--stroke);border-radius:18px;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+  .mp .lbl{font-family:var(--display);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+  .mp input{font-family:var(--mono);background:#0b0d13;border-radius:12px}
+  .mp input:focus{outline:none;border-color:var(--volt);box-shadow:0 0 0 3px rgba(255,225,77,.18)}
+  .mp button.act{background:linear-gradient(180deg,#5ff0ff,var(--cyan));color:#052029;font-family:var(--display);
+    font-size:14px;letter-spacing:.04em;border:none;box-shadow:0 6px 20px rgba(35,227,255,.35)}
+  .mp .st b{color:var(--volt)}
+  /* mode cards */
+  #modes{gap:9px}
+  .modebtn[data-mode]{height:auto!important;padding:13px 6px!important;display:flex;flex-direction:column;
+    gap:5px;align-items:center;border-radius:15px!important;opacity:1!important;
+    font-family:var(--display)!important;font-size:12px!important;letter-spacing:.03em;text-transform:uppercase;
+    background:rgba(255,255,255,.04)!important;border:1px solid var(--stroke)!important;color:var(--muted)!important}
+  .modebtn[data-mode] .mi{font-size:23px;line-height:1}
+  .modebtn[data-mode].on{border-color:transparent!important;color:#0a0b10!important;
+    background:linear-gradient(180deg,#fff0a0,var(--volt))!important;box-shadow:0 7px 22px rgba(255,225,77,.4)!important}
+  /* bot pills */
+  #botsel .modebtn{font-family:var(--display)!important;letter-spacing:.03em}
+  #botsel .modebtn.on{border-color:transparent!important;color:#062028!important;
+    background:linear-gradient(180deg,#5ff0ff,var(--cyan))!important;box-shadow:0 6px 18px rgba(35,227,255,.34)!important}
+  /* arena radius slider */
+  .arena-row{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .arena-row input[type=range]{flex:1;-webkit-appearance:none;height:6px;border-radius:6px;
+    background:linear-gradient(90deg,var(--cyan),var(--magenta));outline:none}
+  .arena-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;
+    background:#fff;border:3px solid var(--volt);box-shadow:0 2px 10px rgba(0,0,0,.5);cursor:pointer}
+  .arena-row .val{font-family:var(--mono);font-size:14px;color:var(--volt);min-width:74px;text-align:right}
+  .arena-actions{display:flex;gap:9px;margin-top:12px}
+  .arena-actions button{flex:1;height:46px;border-radius:13px;border:1px solid var(--stroke);
+    background:rgba(255,255,255,.05);color:var(--ink);font-family:var(--display);font-size:13px;
+    letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
+  .arena-actions button:active{transform:scale(.97)}
+  .arena-actions .prim{border-color:transparent;background:linear-gradient(180deg,#ff8a5c,var(--signal));color:#1c0a04}
+  .seg{display:flex;gap:8px;margin-top:10px}
+  .seg button{flex:1;height:40px;border-radius:11px;border:1px solid var(--stroke);background:rgba(255,255,255,.04);
+    color:var(--muted);font-family:var(--display);font-size:12px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+  .seg button.on{border-color:transparent;color:#0a0b10;background:linear-gradient(180deg,#fff0a0,var(--volt))}
+  /* START button = drag-strip launch */
+  .start{margin-top:22px;align-self:stretch;width:100%;height:64px;border:none;border-radius:18px;
+    background:linear-gradient(180deg,#ffd24d,var(--signal));color:#1c0a04;
+    font-family:var(--display);font-size:21px;letter-spacing:.06em;text-transform:uppercase;
+    box-shadow:0 10px 34px rgba(255,90,46,.5), inset 0 0 0 2px rgba(255,255,255,.25);
+    position:relative;overflow:hidden}
+  .start::before{content:"";position:absolute;left:0;top:0;bottom:0;width:26px;
+    background:repeating-conic-gradient(#1c0a04 0% 25%, #ffd24d 0% 50%) 0/13px 13px}
+  .start:active{transform:scale(.98)}
+  /* HUD gauges */
+  .topctrl{gap:10px}
+  .hpbar,.nbar{border:1px solid rgba(255,255,255,.18);box-shadow:0 2px 10px rgba(0,0,0,.4)}
+  .hpfill{background:linear-gradient(90deg,var(--lime),#16d39a)!important}
+  .nfill{background:linear-gradient(90deg,#7fe6ff,var(--cyan))!important}
+  .hptxt,.ntxt{font-family:var(--mono)}
+  .iconbtn{border:1px solid var(--stroke);background:rgba(11,14,19,.66)}
+  .pedal{font-family:var(--display)!important;letter-spacing:.05em;border:none;
+    box-shadow:0 6px 18px rgba(0,0,0,.4),inset 0 0 0 2px rgba(255,255,255,.18)}
+  .pedal.gas{background:linear-gradient(180deg,#86ffc2,#1fd39a)!important;color:#04261b!important}
+  .pedal.brake{background:linear-gradient(180deg,#ff9d6e,var(--signal))!important;color:#240c04!important}
+  .nitrobtn{background:linear-gradient(180deg,#ffe88a,var(--volt))!important;color:#241f04!important;
+    font-family:var(--display)!important;box-shadow:0 6px 20px rgba(255,225,77,.5)!important}
+  .wheel{border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 20px rgba(0,0,0,.45)}
+  .board{font-family:var(--display)!important}
+  /* result overlay */
+  .result .big{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.02em;
+    color:#fff;text-shadow:0 0 20px rgba(35,227,255,.5)}
+  .result .big.win{color:var(--volt);text-shadow:0 0 22px rgba(255,225,77,.55)}
+  .result .big.champ{color:var(--volt);text-shadow:0 0 26px rgba(255,225,77,.7)}
+  .result .sub,.result .cd{font-family:var(--mono)}
+  .result .again{background:linear-gradient(180deg,#ffd24d,var(--signal));color:#1c0a04;font-family:var(--display);letter-spacing:.04em}
+
+  /* ============ ARENA BUILDER ============ */
+  .builder{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;
+    background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 16px)}
+  .builder.show{display:flex}
+  .builder h2{font-family:var(--display);font-size:24px;letter-spacing:.02em;color:#fff;
+    text-shadow:0 0 16px rgba(35,227,255,.45)}
+  .builder .hintline{color:var(--muted);font-size:14px;margin:4px 0 12px}
+  #bcanvas{width:100%;flex:1;min-height:0;border-radius:18px;border:1px solid var(--stroke);
+    background:#0b0d13;touch-action:none;display:block}
+  .brow{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .bcode{flex:1;min-width:140px;height:44px;border-radius:11px;border:1px solid var(--stroke);background:#0b0d13;
+    color:var(--ink);font-family:var(--mono);font-size:12px;padding:0 12px}
+  .builder button{height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--stroke);
+    background:rgba(255,255,255,.05);color:var(--ink);font-family:var(--display);font-size:13px;
+    letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
+  .builder button:active{transform:scale(.97)}
+  .builder .prim{border-color:transparent;background:linear-gradient(180deg,#ff8a5c,var(--signal));color:#1c0a04}
+  .builder .go{border-color:transparent;background:linear-gradient(180deg,#fff0a0,var(--volt));color:#1a1604}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;
+    background:var(--volt);color:#1a1604;font-family:var(--display);font-size:13px;letter-spacing:.03em;
+    padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast.show{opacity:1}
 </style>
 </head>
 <body>
 
 <div class="gate" id="gate">
-  <div class="kicker">Markerless · WebXR · Multiplayer</div>
-  <h1>Same floor.<br><em>Race together.</em></h1>
-  <p>Mode solo langsung jalan. Untuk multiplayer, satu pemain "Host", sisanya "Gabung" pakai kode yang sama lalu kalibrasi 2 titik di lantai yang sama.</p>
+  <div class="title">
+    <div class="kicker">WebXR · AR · Local Multiplayer</div>
+    <h1 class="logo">RC&nbsp;ARENA</h1>
+    <div class="flagband"></div>
+    <p>Solo langsung gas. Multiplayer: samakan kode room (host bagikan arena & mode). Main sendiri? Lawan bot.</p>
+  </div>
 
   <div class="mp">
-    <div class="lbl">Multiplayer (opsional)</div>
+    <div class="lbl">Multiplayer (gratis · tanpa server)</div>
     <div class="row">
       <input id="pname" placeholder="nama kamu" maxlength="14" autocapitalize="words" autocomplete="off" />
     </div>
     <div class="row">
       <input id="room" placeholder="kode room, mis. arena1" autocapitalize="off" autocomplete="off" />
     </div>
+    <div class="modes" id="modes">
+      <button class="modebtn on" data-mode="survival"><span class="mi">🏁</span>Survival</button>
+      <button class="modebtn" data-mode="deathmatch"><span class="mi">💥</span>Deathmatch</button>
+      <button class="modebtn" data-mode="sumo"><span class="mi">⭕</span>Sumo</button>
+    </div>
+    <div class="st" id="moderule">Last car standing — HP abis kalah ronde. First to 3 menang.</div>
     <div class="row">
-      <button id="host">Host room</button>
-      <button id="join">Gabung</button>
+      <button id="connect" class="act">Konek room</button>
     </div>
     <div class="st" id="mpst">Status: solo (belum konek)</div>
+  </div>
+
+  <div class="mp" style="margin-top:14px">
+    <div class="lbl">Arena</div>
+    <div class="arena-row">
+      <input id="arenaRange" type="range" min="0.7" max="2.2" step="0.05" value="1.1" />
+      <span class="val" id="arenaVal">Ø 2.2 m</span>
+    </div>
+    <div class="seg" id="shapeSeg">
+      <button data-shape="circle" class="on">● Lingkaran</button>
+      <button data-shape="square">■ Kotak</button>
+    </div>
+    <div class="arena-actions">
+      <button id="openBuilder" class="prim">🧱 Arena Builder</button>
+    </div>
+    <div class="st" id="arenaSt">Geser untuk besar/kecil. Builder: atur cone & simpan kode arena buat dibagikan.</div>
   </div>
 
   <div class="mp" style="margin-top:14px">
@@ -125,9 +309,38 @@
     <div class="st" id="upst">Pakai mobil bawaan. Modelmu hanya tampil di layarmu.</div>
   </div>
 
+  <div class="mp" style="margin-top:14px">
+    <div class="lbl">Latihan vs Bot (solo)</div>
+    <div class="modes" id="botsel">
+      <button class="modebtn on" data-bots="0">Tanpa bot</button>
+      <button class="modebtn" data-bots="1">1 bot</button>
+      <button class="modebtn" data-bots="2">2 bot</button>
+    </div>
+    <div class="st">Bot pakai mode yang dipilih di atas. Aktif saat "Mulai AR" tanpa konek room.</div>
+  </div>
+
   <button class="start" id="start">Mulai AR</button>
   <div class="err" id="err"></div>
 </div>
+
+<div class="builder" id="builder">
+  <h2>Arena Builder</h2>
+  <div class="hintline">Tap kanvas = taruh cone · tap cone = hapus · geser cone = pindah. Simpan kodenya buat dibagikan.</div>
+  <canvas id="bcanvas"></canvas>
+  <div class="brow">
+    <button id="bClear">Kosongkan</button>
+    <button id="bRandom">Acak</button>
+    <span style="flex:1"></span>
+    <button id="bCancel">Tutup</button>
+    <button id="bUse" class="go">Pakai arena</button>
+  </div>
+  <div class="brow">
+    <input id="bCode" class="bcode" placeholder="kode arena (untuk dibagikan / ditempel)" autocapitalize="off" autocomplete="off" />
+    <button id="bCopy">Salin</button>
+    <button id="bLoad" class="prim">Muat</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 
 <div class="hud" id="hud" style="display:none">
   <div class="statusbar">
@@ -135,8 +348,19 @@
     <span id="status">Mencari permukaan…</span>
     <span class="players" id="players"></span>
     <span class="spd" id="spd">0.0 m/s</span>
+    <button class="sysbtn" id="reload" title="Muat ulang">⟳</button>
+    <button class="sysbtn" id="exit" title="Keluar AR">✕</button>
   </div>
   <div class="hint" id="hint">Gerakkan ponsel untuk memindai</div>
+
+  <div class="board" id="board"></div>
+
+  <div class="result" id="result">
+    <div class="big" id="resbig">—</div>
+    <div class="sub" id="ressub"></div>
+    <div class="cd" id="rescd"></div>
+    <button class="again" id="resagain">Main lagi</button>
+  </div>
 
   <div class="bottomwrap" id="bottomwrap">
     <button class="place" id="place" disabled>Taruh mobil</button>
@@ -144,13 +368,26 @@
 
   <div class="topctrl" id="topctrl">
     <div class="hpbar" id="hpbar"><div class="hpfill" id="hpfill"></div><span class="hptxt" id="hptxt">100</span></div>
+    <div class="nbar" id="nbar"><div class="nfill" id="nfill"></div><span class="ntxt">NITRO</span></div>
     <button class="iconbtn" id="mute">🔊</button>
     <button class="iconbtn" id="repark">↺</button>
   </div>
 
   <div class="drivebar" id="drivebar">
-    <div class="joy" id="joyL"><div class="nub" id="nubL"></div><span class="jlbl">STEER</span></div>
-    <div class="joy" id="joyR"><div class="nub" id="nubR"></div><span class="jlbl">GAS · REM</span></div>
+    <div class="pedals">
+      <button class="pedal gas" id="gas">GAS</button>
+      <button class="pedal brake" id="brake">REM</button>
+    </div>
+    <button class="nitrobtn" id="nitro">⚡<br>NITRO</button>
+    <div class="wheel" id="wheel" title="Geser untuk belok">
+      <svg viewBox="0 0 100 100" width="100%" height="100%">
+        <circle cx="50" cy="50" r="44" fill="none" stroke="#ff6b4a" stroke-width="7" opacity="0.95"/>
+        <circle cx="50" cy="50" r="13" fill="#ff6b4a"/>
+        <rect x="46.5" y="13" width="7" height="26" rx="3" fill="#ff6b4a"/>
+        <rect x="13" y="55" width="30" height="7" rx="3" fill="#ff6b4a" transform="rotate(28 50 50)"/>
+        <rect x="57" y="55" width="30" height="7" rx="3" fill="#ff6b4a" transform="rotate(-28 50 50)"/>
+      </svg>
+    </div>
   </div>
 </div>
 
@@ -168,22 +405,26 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* ====== SWITCH MODEL HERE ====== */
 const USE_GLB=false, GLB_URL='rc-car.glb', GLB_SCALE=1.0;
-/* ====== PEERJS SERVER ======
-   null = pakai broker publik PeerJS (buat ngetes).
-   Server sendiri (lihat folder peerserver/):
-   const PEER_CONFIG = { host:'rc.domainmu.com', port:443, path:'/peer', secure:true };  */
-const PEER_CONFIG = null;
+/* ====== MULTIPLAYER ======
+   null  = GRATIS, tanpa server (P2P PeerJS broker publik; orang pertama jadi host otomatis).
+           Health & skor dihitung per-HP, jadi bisa sedikit beda — oke buat main bareng teman.
+   'wss://...' = server-authoritative (health & skor konsisten; deploy gameserver/ dulu).   */
+const SERVER_URL = null;
 /* =============================== */
 
 const $=id=>document.getElementById(id);
 const gate=$('gate'),hud=$('hud'),startBtn=$('start'),errBox=$('err');
 const dot=$('dot'),statusT=$('status'),spdT=$('spd'),hint=$('hint'),playersT=$('players');
 const bottomwrap=$('bottomwrap'),placeBtn=$('place'),drivebar=$('drivebar'),topctrl=$('topctrl');
-const joyL=$('joyL'),nubL=$('nubL'),joyR=$('joyR'),nubR=$('nubR'),muteBtn=$('mute'),reparkBtn=$('repark');
-const hpfill=$('hpfill'),hptxt=$('hptxt'),glbfile=$('glbfile'),upst=$('upst');
-const roomIn=$('room'),hostBtn=$('host'),joinBtn=$('join'),mpst=$('mpst'),nameIn=$('pname');
+const gasBtn=$('gas'),brakeBtn=$('brake'),wheelEl=$('wheel'),muteBtn=$('mute'),reparkBtn=$('repark'),nitroBtn=$('nitro'),nfill=$('nfill');
+const hpfill=$('hpfill'),hptxt=$('hptxt'),glbfile=$('glbfile'),upst=$('upst'),board=$('board');
+const reloadBtn=$('reload'),exitBtn=$('exit');
+const roomIn=$('room'),connectBtn=$('connect'),mpst=$('mpst'),nameIn=$('pname');
+const modeBtns=[...document.querySelectorAll('.modebtn[data-mode]')], moderule=$('moderule');
+const botBtns=[...document.querySelectorAll('.modebtn[data-bots]')];
+const resultEl=$('result'),resBig=$('resbig'),resSub=$('ressub'),resCd=$('rescd'),resAgain=$('resagain');
 
-let renderer,scene,camera,reticle,controller;
+let renderer,scene,camera,reticle,controller,xrSession=null;
 let hitTestSource=null,localSpace=null,surfaceFound=false;
 let car=null,building=false,carPlaced=false,frontWheels=[],allWheels=[];
 const clock=new THREE.Clock();
@@ -192,86 +433,276 @@ let speed=0,heading=0,steerInput=0,throttleInput=0,boost=1,drifting=false;
 const MAX_SPEED=0.6,MAX_REV=0.4,ACCEL=2.2,STEER_MAX=0.55,TURN_RATE=2.6,WHEEL_R=0.022,CAR_R=0.06;
 
 // health / combat
-let ownHP=100, dead=false, lastHitT=0, lastDmgT=0;
+let ownHP=100, dead=false, lastHitT=0, lastDmgT=0, lastSparkT=0;
+let wheelAngle=0, wheelDragging=false;   // setir putar
+const WHEEL_MAX=140;                     // derajat putaran maksimum = belok penuh
+let nitro=100, nitroHeld=false, shieldUntil=0, lastObsHitT=0;   // nitro / shield / damage cooldown
+const powerups=[]; let shieldMesh=null;  // power-up items + shield visual
 const HIT_COOLDOWN=450;     // ms between damage events
 // uploaded model (local only)
 let uploadedGlb=null;       // ArrayBuffer of user .glb
 
 const arenaCenter=new THREE.Vector3();
-const ARENA_RADIUS=1.1,N_OBSTACLES=5;
+let ARENA_RADIUS=1.1, arenaShape='circle';      // bisa diatur slider/builder
+let customCones=null;                            // [{x,z}] offset meter dari pusat; null = acak per-room
+const N_OBSTACLES=5;
 let arenaRing=null; const obstacles=[];
+// geometri arena (lingkaran/kotak; R = radius / setengah-sisi)
+function arenaInside(dx,dz){ return arenaShape==='square' ? (Math.abs(dx)<=ARENA_RADIUS&&Math.abs(dz)<=ARENA_RADIUS) : (Math.hypot(dx,dz)<=ARENA_RADIUS); }
+function outsideArena(px,pz,m){ const dx=px-arenaCenter.x,dz=pz-arenaCenter.z,R=ARENA_RADIUS+m;
+  return arenaShape==='square' ? (Math.abs(dx)>R||Math.abs(dz)>R) : (Math.hypot(dx,dz)>R); }
+function clampArena(px,pz,m){ const dx=px-arenaCenter.x,dz=pz-arenaCenter.z,R=ARENA_RADIUS-m;
+  if(arenaShape==='square'){ let x=dx,z=dz,hit=false;
+    if(x>R){x=R;hit=true;}else if(x<-R){x=-R;hit=true;} if(z>R){z=R;hit=true;}else if(z<-R){z=-R;hit=true;}
+    return {x:arenaCenter.x+x,z:arenaCenter.z+z,hit}; }
+  const d=Math.hypot(dx,dz); if(d>R){const nx=dx/d,nz=dz/d; return {x:arenaCenter.x+nx*R,z:arenaCenter.z+nz*R,hit:true};}
+  return {x:px,z:pz,hit:false}; }
+function randInArena(){ // titik acak di dalam arena (offset dari pusat)
+  if(arenaShape==='square'){ const R=ARENA_RADIUS-0.2; return {x:(Math.random()*2-1)*R, z:(Math.random()*2-1)*R}; }
+  const a=Math.random()*Math.PI*2, r=Math.sqrt(Math.random())*(ARENA_RADIUS-0.2); return {x:Math.cos(a)*r, z:Math.sin(a)*r}; }
 const marks=[]; const MAX_MARKS=260; let markGeo=null,markMat=null,markTick=0;
 
 /* multiplayer state */
-let isMP=false, isHost=false, ROOM='', peer=null, myId='', myName='Player';
-const conns={};            // host: peerId->conn ; client: {host:conn}
+let isMP=false, ROOM='', ws=null, myId='', myName='Player', myScore=0;
+let isHost=false, peer=null; const conns={}; const boardData={};   // P2P mode
 let calib=null;            // {origin, ax, ay, az, yaw}
 let calA=null;             // first calibration point
-const remoteCars={};       // id -> {group,target,cur}
+const remoteCars={};       // id -> {group,target,cur,building,hp,el,speed}
 let netTimer=null;
+
+/* game modes / match state */
+let gameMode='survival';
+const MODE_RULE={
+  survival:'Last car standing — HP abis kalah ronde. First to 3 menang.',
+  deathmatch:'Respawn terus. Pertama capai 8 takedown menang.',
+  sumo:'Tanpa HP — dorong lawan keluar ring. Last in ring menang. First to 3.'};
+const ROUND_TARGET=3, SCORE_TARGET=8;
+let eliminated=false, roundResolving=false, matchOver=false, roundPlayers=0;
+const wins={};             // id -> round wins
+const bots=[]; let botCount=0;            // AI lawan (mode solo)
+const BOT_MAXSPD=0.52, BOT_TURN=2.3;
+function inMatch(){ return isMP || bots.length>0; }   // ada lawan (MP atau bot) -> mode aktif
 
 /* ---------- support ---------- */
 async function checkSupport(){
-  if(!('xr' in navigator)){ showErr('<b>WebXR tidak tersedia.</b> Pakai <b>Chrome di Android</b> (ARCore). iOS belum support — pakai 8thWall.'); kill(); return; }
-  const ok=await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false);
-  if(!ok){ showErr('<b>Mode AR tidak didukung.</b> Coba Chrome terbaru di Android + "Google Play Services for AR".'); kill(); }
+  try{
+    if(!navigator.xr || typeof navigator.xr.isSessionSupported!=='function'){
+      showErr('<b>Browser ini tidak mendukung WebXR.</b> Buka di <b>Chrome di Android</b> (perangkat dengan ARCore). Browser di iPhone/iPad (Safari/Chrome/Firefox) belum mendukung WebXR.'); kill(); return;
+    }
+    const ok=await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false);
+    if(!ok){ showErr('<b>Mode AR (immersive-ar) tidak didukung</b> di perangkat/browser ini. Pakai Chrome terbaru di Android + "Google Play Services for AR".'); kill(); }
+  }catch(e){
+    showErr('<b>Browser ini tidak mendukung WebXR.</b> Buka di Chrome di Android (ARCore).'); kill();
+  }
 }
 function showErr(m){errBox.innerHTML=m;errBox.style.display='block';}
 function kill(){startBtn.disabled=true;startBtn.style.opacity=.4;}
 checkSupport();
 
 /* ---------- multiplayer connect ---------- */
-hostBtn.addEventListener('click',()=>connect(true));
-joinBtn.addEventListener('click',()=>connect(false));
+connectBtn.addEventListener('click',connectServer);
+modeBtns.forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.mode===gameMode) return;
+  gameMode=b.dataset.mode; reflectMode();
+}));
+resAgain.addEventListener('click',()=>{ resetMatch(); resetRound(); });
+botBtns.forEach(b=>b.addEventListener('click',()=>{
+  botCount=+b.dataset.bots; botBtns.forEach(x=>x.classList.toggle('on',x===b));
+}));
+function reflectMode(){
+  modeBtns.forEach(x=>x.classList.toggle('on',x.dataset.mode===gameMode));
+  moderule.textContent=MODE_RULE[gameMode];
+}
 
-function connect(asHost){
+/* ---------- arena size / shape / builder ---------- */
+const arenaRange=$('arenaRange'),arenaVal=$('arenaVal'),arenaSt=$('arenaSt'),shapeSeg=$('shapeSeg');
+const builderEl=$('builder'),bcanvas=$('bcanvas'),bCode=$('bCode'),toastEl=$('toast');
+function showToast(t){ toastEl.textContent=t; toastEl.classList.add('show'); clearTimeout(showToast._t); showToast._t=setTimeout(()=>toastEl.classList.remove('show'),1500); }
+function reflectArena(){
+  arenaRange.value=ARENA_RADIUS;
+  arenaVal.textContent='Ø '+(ARENA_RADIUS*2).toFixed(1)+' m';
+  [...shapeSeg.children].forEach(b=>b.classList.toggle('on',b.dataset.shape===arenaShape));
+  arenaSt.textContent = customCones&&customCones.length ? ('Arena custom · '+customCones.length+' cone · Ø '+(ARENA_RADIUS*2).toFixed(1)+' m')
+    : 'Geser untuk besar/kecil. Builder: atur cone & simpan kode arena buat dibagikan.';
+}
+arenaRange.addEventListener('input',()=>{ ARENA_RADIUS=+arenaRange.value; reflectArena(); });
+[...shapeSeg.children].forEach(b=>b.addEventListener('click',()=>{ arenaShape=b.dataset.shape; reflectArena(); }));
+
+/* arena code: base64(JSON {r,s,c:[[x,z]]}) */
+function encodeArena(){ const o={r:+ARENA_RADIUS.toFixed(2),s:arenaShape[0],c:builderCones.map(c=>[+c.x.toFixed(2),+c.z.toFixed(2)])};
+  try{ return btoa(JSON.stringify(o)); }catch(e){ return ''; } }
+function decodeArena(str){ try{ const o=JSON.parse(atob(str.trim()));
+  return {r:+o.r||1.1, shape:o.s==='s'?'square':'circle', cones:(o.c||[]).map(a=>({x:+a[0],z:+a[1]}))}; }catch(e){ return null; } }
+
+/* builder editor */
+let builderCones=[], bdrag=-1, bmoved=false, bExisting=false, bctx=null;
+function bWorldHalf(){ return Math.max(ARENA_RADIUS*1.15,0.9); }   // half-extent shown
+function bToPx(x,z){ const w=bcanvas.width,h=bcanvas.height,s=Math.min(w,h)*0.5/bWorldHalf();
+  return {px:w/2+x*s, py:h/2+z*s, s}; }
+function bToWorld(px,py){ const w=bcanvas.width,h=bcanvas.height,s=Math.min(w,h)*0.5/bWorldHalf();
+  return {x:(px-w/2)/s, z:(py-h/2)/s}; }
+function drawBuilder(){
+  if(!bctx) return; const w=bcanvas.width,h=bcanvas.height; bctx.clearRect(0,0,w,h);
+  // grid
+  bctx.strokeStyle='rgba(255,255,255,.05)'; bctx.lineWidth=1;
+  for(let gx=0;gx<w;gx+=26){ bctx.beginPath();bctx.moveTo(gx,0);bctx.lineTo(gx,h);bctx.stroke(); }
+  for(let gy=0;gy<h;gy+=26){ bctx.beginPath();bctx.moveTo(0,gy);bctx.lineTo(w,gy);bctx.stroke(); }
+  // arena boundary
+  const c=bToPx(0,0), s=c.s, R=ARENA_RADIUS*s;
+  bctx.strokeStyle='#23e3ff'; bctx.lineWidth=3; bctx.shadowColor='#23e3ff'; bctx.shadowBlur=12;
+  if(arenaShape==='square'){ bctx.strokeRect(c.px-R,c.py-R,R*2,R*2); }
+  else { bctx.beginPath(); bctx.arc(c.px,c.py,R,0,Math.PI*2); bctx.stroke(); }
+  bctx.shadowBlur=0;
+  // center start marker (checkered dot)
+  bctx.fillStyle='rgba(255,225,77,.9)'; bctx.beginPath(); bctx.arc(c.px,c.py,5,0,Math.PI*2); bctx.fill();
+  // cones
+  for(const o of builderCones){ const p=bToPx(o.x,o.z);
+    bctx.fillStyle='#ffa033'; bctx.strokeStyle='#241000'; bctx.lineWidth=2;
+    bctx.beginPath(); bctx.arc(p.px,p.py,9,0,Math.PI*2); bctx.fill(); bctx.stroke(); }
+}
+function sizeCanvas(){ const r=bcanvas.getBoundingClientRect(); bcanvas.width=Math.round(r.width); bcanvas.height=Math.round(r.height); drawBuilder(); }
+function openBuilder(){
+  builderEl.classList.add('show'); bctx=bcanvas.getContext('2d');
+  builderCones = (customCones&&customCones.length)? customCones.map(c=>({x:c.x,z:c.z})) : randomCones();
+  bCode.value=encodeArena();
+  requestAnimationFrame(sizeCanvas);
+}
+function closeBuilder(){ builderEl.classList.remove('show'); }
+function randomCones(){ const n=4+Math.floor(Math.random()*4), arr=[]; for(let i=0;i<n;i++) arr.push(randInArena()); return arr; }
+function clampConeInside(o){ const m=0.08;
+  if(arenaShape==='square'){ const R=ARENA_RADIUS-m; o.x=Math.max(-R,Math.min(R,o.x)); o.z=Math.max(-R,Math.min(R,o.z)); }
+  else { const d=Math.hypot(o.x,o.z),R=ARENA_RADIUS-m; if(d>R){ o.x*=R/d; o.z*=R/d; } } return o; }
+function bHit(px,py){ for(let i=builderCones.length-1;i>=0;i--){ const p=bToPx(builderCones[i].x,builderCones[i].z);
+  if(Math.hypot(px-p.px,py-p.py)<16) return i; } return -1; }
+bcanvas.addEventListener('pointerdown',e=>{ const r=bcanvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  const i=bHit(px,py); bmoved=false;
+  if(i>=0){ bdrag=i; bExisting=true; }
+  else { const wld=clampConeInside(bToWorld(px,py)); if(arenaInside(wld.x,wld.z)){ builderCones.push(wld); bdrag=builderCones.length-1; bExisting=false; bmoved=true; drawBuilder(); bCode.value=encodeArena(); } }
+  bcanvas.setPointerCapture(e.pointerId);
+});
+bcanvas.addEventListener('pointermove',e=>{ if(bdrag<0) return; const r=bcanvas.getBoundingClientRect();
+  const wld=clampConeInside(bToWorld(e.clientX-r.left,e.clientY-r.top)); builderCones[bdrag].x=wld.x; builderCones[bdrag].z=wld.z; bmoved=true; drawBuilder(); });
+bcanvas.addEventListener('pointerup',()=>{ if(bdrag>=0 && bExisting && !bmoved){ builderCones.splice(bdrag,1); drawBuilder(); } bdrag=-1; bExisting=false; bCode.value=encodeArena(); });
+$('openBuilder').addEventListener('click',openBuilder);
+$('bCancel').addEventListener('click',closeBuilder);
+$('bClear').addEventListener('click',()=>{ builderCones=[]; drawBuilder(); bCode.value=encodeArena(); });
+$('bRandom').addEventListener('click',()=>{ builderCones=randomCones(); drawBuilder(); bCode.value=encodeArena(); });
+$('bUse').addEventListener('click',()=>{ customCones=builderCones.map(c=>({x:c.x,z:c.z})); reflectArena(); closeBuilder(); showToast('Arena dipakai ✓'); });
+$('bCopy').addEventListener('click',async()=>{ bCode.value=encodeArena(); try{ await navigator.clipboard.writeText(bCode.value); showToast('Kode arena disalin'); }catch(e){ bCode.select(); showToast('Tekan lama untuk copy'); } });
+$('bLoad').addEventListener('click',()=>{ const d=decodeArena(bCode.value); if(!d){ showToast('Kode tidak valid'); return; }
+  ARENA_RADIUS=Math.max(0.7,Math.min(2.2,d.r)); arenaShape=d.shape; builderCones=d.cones.map(clampConeInside); customCones=builderCones.map(c=>({x:c.x,z:c.z}));
+  reflectArena(); drawBuilder(); showToast('Arena dimuat'); });
+window.addEventListener('resize',()=>{ if(builderEl.classList.contains('show')) sizeCanvas(); });
+reflectArena();
+
+function connectServer(){
   const code=(roomIn.value||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
   if(!code){ mpst.innerHTML='Status: <b>isi kode room dulu</b>'; return; }
-  if(typeof Peer==='undefined'){ mpst.innerHTML='Status: <b>PeerJS gagal dimuat</b> (cek koneksi)'; return; }
   myName=(nameIn.value||'').trim().slice(0,14)||'Player';
-  ROOM='rcarena-'+code; isHost=asHost; isMP=true;
-  mpst.textContent='Status: menghubungkan…';
-  try{
-    peer = asHost ? new Peer(ROOM, PEER_CONFIG||undefined) : new Peer(PEER_CONFIG||undefined);
-  }catch(e){ mpst.innerHTML='Status: <b>error</b> '+e.message; return; }
+  ROOM=code; isMP=true;
+  if(SERVER_URL){ connectWS(code); }
+  else if(typeof Peer!=='undefined'){ connectP2P(code); }
+  else { mpst.innerHTML='Status: <b>PeerJS gagal dimuat</b> (cek koneksi)'; isMP=false; }
+}
 
-  peer.on('open',id=>{
-    myId=id;
-    if(asHost){ mpst.innerHTML='Status: <b>HOST aktif</b> · kode "'+code+'" · menunggu pemain'; }
-    else{
-      const c=peer.connect(ROOM,{reliable:false});
-      wireConn(c,true);
-      mpst.innerHTML='Status: <b>tergabung</b> ke "'+code+'"';
-    }
+/* ---------- FREE P2P (PeerJS, no server) ---------- */
+function connectP2P(code){
+  const roomId='rcarena-'+ROOM;
+  mpst.textContent='Status: mencari room…';
+  peer=new Peer(roomId);                                  // coba klaim room = jadi host
+  peer.on('open',()=>{ isHost=true; myId=roomId;
+    mpst.innerHTML='Status: <b style="color:var(--lock)">HOST</b> room "'+code+'" — tunggu pemain'; });
+  peer.on('connection',c=>wireConn(c));                   // host menerima pemain lain
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'){                        // room sudah ada -> gabung
+      isHost=false; peer=new Peer();
+      peer.on('open',gid=>{ myId=gid; wireConn(peer.connect(roomId,{reliable:false}));
+        mpst.innerHTML='Status: <b style="color:var(--lock)">tergabung</b> ke "'+code+'"'; });
+      peer.on('error',err=>{ mpst.innerHTML='Status: <b>'+err.type+'</b> — coba lagi'; });
+    } else { mpst.innerHTML='Status: <b>'+e.type+'</b>'; }
   });
-  peer.on('connection',c=>wireConn(c,false));   // host receives clients
-  peer.on('error',e=>{ mpst.innerHTML='Status: <b>'+e.type+'</b> — coba kode lain'; });
 }
-
-function wireConn(c,iAmClient){
-  c.on('open',()=>{ conns[c.peer]=c; updatePlayers(); });
-  c.on('data',d=>onNet(d,c));
-  c.on('close',()=>{ delete conns[c.peer]; removeRemote(c.peer); updatePlayers(); });
+function wireConn(c){
+  c.on('open',()=>{ conns[c.peer]=c; if(isHost){ try{c.send(hostCfg());}catch(e){} } });
+  c.on('data',d=>onP2P(d,c));
+  c.on('close',()=>{ delete conns[c.peer]; removeRemote(c.peer); delete boardData[c.peer]; renderBoardP2P(); });
 }
-
-function onNet(d,fromConn){
+function onP2P(d,from){
   if(!d||!d.id) return;
   if(d.t==='state'){
-    if(d.id!==myId) applyRemote(d);
-    if(isHost){ // relay to everyone else
-      for(const pid in conns){ if(pid!==fromConn.peer) try{conns[pid].send(d);}catch(e){} }
+    if(d.id!==myId){ applyRemote(d); boardData[d.id]={id:d.id,n:d.n||'Player',score:d.score||0}; renderBoardP2P(); }
+    if(isHost){ for(const pid in conns) if(pid!==from.peer) try{conns[pid].send(d);}catch(e){} }   // relay
+  } else if(d.t==='cfg'){
+    if(!isHost){
+      if(d.mode) gameMode=d.mode;
+      if(d.r) ARENA_RADIUS=d.r;
+      if(d.shape) arenaShape=d.shape;
+      if(Array.isArray(d.cones)) customCones=d.cones.map(c=>({x:c[0],z:c[1]}));
+      reflectMode(); reflectArena();
+      mpst.innerHTML='Status: <b style="color:var(--lock)">tergabung</b> · dari host: <b>'+gameMode+'</b>';
     }
-  }else if(d.t==='bye'){ removeRemote(d.id); }
+  } else if(d.t==='bye'){ removeRemote(d.id); delete boardData[d.id]; renderBoardP2P(); }
+}
+function hostCfg(){ return {t:'cfg',id:myId,mode:gameMode,r:+ARENA_RADIUS.toFixed(2),shape:arenaShape,
+  cones:(customCones||[]).map(c=>[+c.x.toFixed(2),+c.z.toFixed(2)])}; }
+function p2pBroadcast(msg){ for(const pid in conns) try{conns[pid].send(msg);}catch(e){} }
+function renderBoardP2P(){
+  const useWins = inMatch() && gameMode!=='deathmatch';
+  const list=[{id:myId,n:myName,score: useWins?(wins[myId]||0):myScore}];
+  for(const p of Object.values(boardData)) list.push({id:p.id,n:p.n,score: useWins?(wins[p.id]||0):p.score});
+  for(const b of bots) list.push({id:b.id,n:b.name,score: useWins?(wins[b.id]||0):b.score});
+  renderBoard(list);
 }
 
-function broadcast(msg){
-  if(isHost){ for(const pid in conns) try{conns[pid].send(msg);}catch(e){} }
-  else { const c=conns[ROOM]; if(c) try{c.send(msg);}catch(e){} }
+/* ---------- AUTHORITATIVE (WebSocket server) ---------- */
+function connectWS(code){
+  mpst.textContent='Status: menghubungkan…';
+  try{ ws=new WebSocket(SERVER_URL); }
+  catch(e){ mpst.innerHTML='Status: <b>error</b> '+e.message; isMP=false; return; }
+  ws.addEventListener('open',()=>{ ws.send(JSON.stringify({t:'join',room:ROOM,name:myName}));
+    mpst.innerHTML='Status: <b style="color:var(--lock)">tergabung</b> ke "'+code+'"'; });
+  ws.addEventListener('message',ev=>{ let m; try{m=JSON.parse(ev.data);}catch{return;}
+    if(m.t==='welcome'){ myId=m.id; }
+    else if(m.t==='snap'){ onSnap(m.players); } });
+  ws.addEventListener('close',()=>{ mpst.innerHTML='Status: <b>terputus</b>'; });
+  ws.addEventListener('error',()=>{ mpst.innerHTML='Status: <b>gagal konek</b> — cek SERVER_URL / server'; });
 }
-function updatePlayers(){
-  const n=1+Object.keys(conns).length + (isHost?0:0);
-  playersT.textContent = isMP ? ('· '+(Object.keys(remoteCars).length+1)+' pemain') : '';
+
+function onSnap(players){
+  const seen=new Set();
+  for(const p of players){
+    seen.add(p.id);
+    if(p.id===myId){            // server is authoritative for MY hp/score/alive
+      ownHP=p.hp; myScore=p.score;
+      updateHpBar();
+      if(!p.alive && !dead) enterDead();
+      if(p.alive && dead) exitDead();
+    } else {
+      applyRemote(p);           // other players
+    }
+  }
+  // remove players that left
+  for(const id in remoteCars) if(!seen.has(id)) removeRemote(id);
+  renderBoard(players);
 }
+
+function sendState(){
+  if(!isMP||!calib||!carPlaced) return;
+  const s=localToShared(car.position), sh=heading-calib.yaw;
+  if(SERVER_URL){ if(ws&&ws.readyState===1) ws.send(JSON.stringify({t:'state',x:s.x,z:s.z,h:sh,speed})); }
+  else { p2pBroadcast({t:'state',id:myId,n:myName,score:myScore,hp:Math.round(ownHP),el:eliminated,x:s.x,z:s.z,h:sh,speed}); }
+}
+
+function renderBoard(players){
+  const sorted=[...players].sort((a,b)=>b.score-a.score).slice(0,5);
+  board.innerHTML = sorted.map(p=>{
+    const me=p.id===myId?' style="color:var(--signal)"':'';
+    return '<div class="brow"'+me+'><span>'+esc(p.n)+(p.id===myId?' (kamu)':'')+'</span><b>'+p.score+'</b></div>';
+  }).join('');
+  board.style.display = players.length>1 ? 'block':'none';
+  playersT.textContent = isMP ? ('· '+players.length+' pemain') : '';
+}
+function esc(s){ return (''+s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])); }
 
 /* ---------- coordinate alignment (2-point) ---------- */
 function setCalib(A,B){
@@ -307,25 +738,42 @@ glbfile.addEventListener('change',async e=>{
 /* ---------- start AR ---------- */
 startBtn.addEventListener('click',startAR);
 async function startAR(){
+  if(!navigator.xr || typeof navigator.xr.requestSession!=='function'){
+    showErr('<b>Browser ini tidak mendukung WebXR</b>, jadi AR tidak bisa jalan di sini. Buka di <b>Chrome di Android</b> (perangkat dengan ARCore). iPhone/iPad belum didukung.');
+    return;
+  }
   initThree(); initAudio();
   let session;
   try{
     session=await navigator.xr.requestSession('immersive-ar',{
       requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:hud}});
   }catch(e){ showErr('<b>Gagal memulai AR.</b> Izin kamera + akses <b>HTTPS</b>. ('+e.message+')'); return; }
+  xrSession=session;
   gate.style.display='none'; hud.style.display='block';
   if(audioCtx&&audioCtx.state==='suspended') audioCtx.resume();
   rng = isMP ? mulberry32(hashCode(ROOM)) : Math.random;
-  if(isMP){ updatePlayers(); }
   renderer.xr.setReferenceSpaceType('local');
   await renderer.xr.setSession(session);
   localSpace=await session.requestReferenceSpace('local');
   const viewer=await session.requestReferenceSpace('viewer');
   hitTestSource=await session.requestHitTestSource({space:viewer});
-  session.addEventListener('end',()=>{ hud.style.display='none'; gate.style.display='flex';
-    hitTestSource=null; surfaceFound=false; if(netTimer){clearInterval(netTimer);netTimer=null;} });
+  session.addEventListener('end',()=>{
+    hud.style.display='none'; gate.style.display='flex';
+    hitTestSource=null; surfaceFound=false; xrSession=null;
+    if(netTimer){clearInterval(netTimer);netTimer=null;}
+    carPlaced=false; dead=false; calA=null; if(isMP) calib=null;
+    if(car) car.visible=false; clearWorld();
+    drivebar.style.display='none'; topctrl.style.display='none'; board.style.display='none';
+    bottomwrap.style.display='flex'; placeBtn.disabled=true;
+    placeBtn.textContent= isMP?'Set titik A':'Taruh mobil';
+    dot.className='dot searching'; statusT.textContent='Mencari permukaan…';
+    hint.textContent='Gerakkan ponsel untuk memindai'; hint.classList.remove('hide');
+  });
   renderer.setAnimationLoop(render);
 }
+
+reloadBtn.addEventListener('click',()=>location.reload());
+exitBtn.addEventListener('click',()=>{ if(xrSession) xrSession.end(); });
 
 function initThree(){
   if(renderer) return;
@@ -347,8 +795,8 @@ function initThree(){
   placeBtn.addEventListener('click',onPrimary);
   reparkBtn.addEventListener('click',repark);
   muteBtn.addEventListener('click',toggleMute);
-  setupJoystick(joyL,nubL,'steer');
-  setupJoystick(joyR,nubR,'gas');
+  setupControls();
+  initParticles();
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 }
 
@@ -398,6 +846,11 @@ function buildUploadedCar(){
 }
 async function buildCar(color){
   if(uploadedGlb){ try{ return await buildUploadedCar(); }catch(e){ upst.textContent='Model gagal dimuat, pakai bawaan.'; uploadedGlb=null; } }
+  if(USE_GLB) return await buildGlbCar();
+  return buildProceduralCar(color);
+}
+// model that ALL players share (bundled): used for remote cars + own when no upload
+async function buildSharedCar(color){
   if(USE_GLB) return await buildGlbCar();
   return buildProceduralCar(color);
 }
@@ -456,19 +909,21 @@ async function startDriving(){
   if(building) return;
   if(!car){ building=true; car=await buildCar(); frontWheels=car.userData.front||[]; allWheels=car.userData.all||[]; scene.add(car); building=false; }
   car.position.copy(arenaCenter); heading=0; speed=0; car.rotation.y=0; car.visible=true; carPlaced=true;
-  ownHP=100; dead=false; updateHpBar();
-  if(isMP){ if(!car.userData.label) addLabel(car, myName); topctrl.style.display='flex'; }
-  buildArena(); spawnObstacles();
+  ownHP=100; dead=false; eliminated=false; myScore=0; nitro=100; shieldUntil=0; updateHpBar(); updateNitroBar();
+  topctrl.style.display='flex';                       // HP + nitro tampil di solo & MP
+  buildArena(); spawnObstacles(); spawnPowerups();
+  if(!isMP && botCount>0) await spawnBots();           // bot lawan (solo)
+  if(inMatch()){ if(!car.userData.label){ addUnderGlow(car,0xff6b4a); addLabel(car, myName); } resetMatch(); }
   bottomwrap.style.display='none'; drivebar.style.display='flex';
-  dot.className='dot drive'; statusT.textContent= isMP?'Balapan':'Mengemudi'; hint.classList.add('hide');
+  dot.className='dot drive'; statusT.textContent= inMatch()?'Balapan':'Mengemudi'; hint.classList.add('hide');
   if(isMP && !netTimer){ netTimer=setInterval(sendState,60); }
 }
 
 function repark(){
-  carPlaced=false; speed=0; steerInput=0; throttleInput=0; resetNub(); calA=null;
-  if(isMP){ broadcast({t:'bye',id:myId}); calib=null; placeBtn.textContent='Set titik A'; }
+  carPlaced=false; speed=0; resetControls(); calA=null; if(isMP) resetMatch();
+  if(isMP){ calib=null; placeBtn.textContent='Set titik A'; }
   if(car)car.visible=false; clearWorld();
-  drivebar.style.display='none'; bottomwrap.style.display='flex'; topctrl.style.display='none';
+  drivebar.style.display='none'; bottomwrap.style.display='flex'; topctrl.style.display='none'; board.style.display='none';
   dot.className='dot searching'; statusT.textContent='Mencari permukaan…';
   hint.textContent= isMP?'Kalibrasi ulang: tap titik A bersama':'Gerakkan ponsel, lalu taruh ulang';
   hint.classList.remove('hide');
@@ -478,76 +933,310 @@ function repark(){
 /* ---------- arena / obstacles / marks ---------- */
 function buildArena(){
   if(arenaRing) scene.remove(arenaRing);
-  const geo=new THREE.RingGeometry(ARENA_RADIUS-0.01,ARENA_RADIUS+0.01,80).rotateX(-Math.PI/2);
-  arenaRing=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x34e0c4,transparent:true,opacity:.5,side:THREE.DoubleSide}));
+  const R=ARENA_RADIUS;
+  if(arenaShape==='square'){
+    const pts=[[-R,-R],[R,-R],[R,R],[-R,R],[-R,-R]].map(p=>new THREE.Vector3(p[0],0,p[1]));
+    const g=new THREE.BufferGeometry().setFromPoints(pts);
+    arenaRing=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x25e0ff,transparent:true,opacity:.65}));
+  } else {
+    const geo=new THREE.RingGeometry(R-0.012,R+0.012,90).rotateX(-Math.PI/2);
+    arenaRing=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x25e0ff,transparent:true,opacity:.55,side:THREE.DoubleSide}));
+  }
   arenaRing.position.copy(arenaCenter); arenaRing.position.y+=0.002; scene.add(arenaRing);
 }
 function spawnObstacles(){
   clearObstacles();
   const coneGeo=new THREE.ConeGeometry(0.045,0.09,18);
   const coneMat=new THREE.MeshStandardMaterial({color:0xffa033,roughness:.5,emissive:0x3a1e00});
-  for(let i=0;i<N_OBSTACLES;i++){
-    const a=rng()*Math.PI*2, r=0.4+rng()*(ARENA_RADIUS-0.55);
-    const o=new THREE.Mesh(coneGeo,coneMat);
-    // place relative to shared frame if calibrated so all devices match physically
-    if(calib){ const lp=sharedToLocal(Math.cos(a)*r,Math.sin(a)*r); o.position.set(lp.x,arenaCenter.y+0.045,lp.z); }
-    else o.position.set(arenaCenter.x+Math.cos(a)*r,arenaCenter.y+0.045,arenaCenter.z+Math.sin(a)*r);
-    o.userData.r=0.05; scene.add(o); obstacles.push(o);
-  }
+  const place=(sx,sz)=>{ const o=new THREE.Mesh(coneGeo,coneMat);
+    if(calib){ const lp=sharedToLocal(sx,sz); o.position.set(lp.x,arenaCenter.y+0.045,lp.z); }
+    else o.position.set(arenaCenter.x+sx,arenaCenter.y+0.045,arenaCenter.z+sz);
+    o.userData.r=0.05; scene.add(o); obstacles.push(o); };
+  if(customCones && customCones.length){ for(const c of customCones) place(c.x,c.z); }
+  else { for(let i=0;i<N_OBSTACLES;i++){ const a=rng()*Math.PI*2, r=0.4+rng()*(ARENA_RADIUS-0.55); place(Math.cos(a)*r,Math.sin(a)*r); } }
 }
 function clearObstacles(){obstacles.forEach(o=>scene.remove(o));obstacles.length=0;}
 function clearMarks(){marks.forEach(m=>scene.remove(m));marks.length=0;}
-function clearWorld(){ if(arenaRing){scene.remove(arenaRing);arenaRing=null;} clearObstacles(); clearMarks();
+function clearPowerups(){ powerups.forEach(p=>{ if(p.timer)clearTimeout(p.timer); scene.remove(p.mesh); }); powerups.length=0; }
+function clearWorld(){ if(arenaRing){scene.remove(arenaRing);arenaRing=null;} clearObstacles(); clearMarks(); clearPowerups();
+  if(shieldMesh) shieldMesh.visible=false; clearBots();
   for(const id in remoteCars) removeRemote(id); }
+
+/* ---------- power-ups (HP / Nitro / Shield) ---------- */
+const PU_TYPES={ hp:{color:0x34e0c4}, nitro:{color:0x4ab8ff}, shield:{color:0xffd24a} };
+function makePowerup(type){
+  const g=new THREE.Group();
+  const col=PU_TYPES[type].color;
+  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(0.035,0),
+    new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.6,roughness:.3,metalness:.4}));
+  g.add(core);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.05,0.062,24).rotateX(-Math.PI/2),
+    new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.6,side:THREE.DoubleSide}));
+  ring.position.y=-0.03; g.add(ring);
+  g.userData.type=type; g.userData.core=core;
+  return g;
+}
+function placePowerup(p){
+  const o=randInArena();
+  if(calib){ const lp=sharedToLocal(o.x,o.z); p.mesh.position.set(lp.x,arenaCenter.y+0.06,lp.z); }
+  else p.mesh.position.set(arenaCenter.x+o.x,arenaCenter.y+0.06,arenaCenter.z+o.z);
+  p.mesh.visible=true; p.type=p.mesh.userData.type;
+}
+function spawnPowerups(){
+  clearPowerups();
+  const types=['hp','nitro','shield'];
+  for(const t of types){ const mesh=makePowerup(t); scene.add(mesh); const p={mesh,type:t,timer:null}; powerups.push(p); placePowerup(p); }
+  // shield bubble (follows car)
+  if(!shieldMesh){
+    shieldMesh=new THREE.Mesh(new THREE.SphereGeometry(0.11,16,12),
+      new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,opacity:.22,depthWrite:false}));
+    shieldMesh.visible=false; scene.add(shieldMesh);
+  }
+}
+function updatePowerups(dt){
+  const t=performance.now()/1000;
+  for(const p of powerups){
+    if(!p.mesh.visible) continue;
+    p.mesh.userData.core.rotation.y+=dt*2; p.mesh.userData.core.rotation.x+=dt*1.2;
+    p.mesh.position.y = arenaCenter.y+0.06+Math.sin(t*2.5+p.mesh.position.x*5)*0.012;
+    if(carPlaced&&!dead&&car){
+      const dx=car.position.x-p.mesh.position.x, dz=car.position.z-p.mesh.position.z;
+      if(Math.hypot(dx,dz)<0.09) collectPowerup(p);
+    }
+  }
+  // shield bubble follows car
+  if(shieldMesh){ const on=performance.now()<shieldUntil;
+    shieldMesh.visible = on && carPlaced && !dead;
+    if(shieldMesh.visible){ shieldMesh.position.copy(car.position); shieldMesh.position.y=arenaCenter.y+0.05; } }
+}
+function collectPowerup(p){
+  spawnBurst(p.mesh.position, PU_TYPES[p.type].color, 16, 1);
+  if(p.type==='nitro'){ nitro=100; updateNitroBar(); }
+  else if(p.type==='shield'){ shieldUntil=performance.now()+6000; }
+  else if(p.type==='hp' && !SERVER_URL){ ownHP=Math.min(100,ownHP+35); updateHpBar(); }
+  p.mesh.visible=false;
+  p.timer=setTimeout(()=>{ if(carPlaced) placePowerup(p); }, 8000);   // respawn di titik baru
+}
+function shielded(){ return performance.now()<shieldUntil; }
 function dropMark(localX){
   const p=car.localToWorld(new THREE.Vector3(localX,0.0015,-0.062));
   let m; if(marks.length>=MAX_MARKS){m=marks.shift();}else{m=new THREE.Mesh(markGeo,markMat);scene.add(m);}
   m.position.copy(p); m.rotation.set(-Math.PI/2,0,0); marks.push(m);
 }
 
-/* ---------- remote cars ---------- */
-function applyRemote(d){
+/* ---------- remote cars (use the SAME bundled model so everyone matches) ---------- */
+async function applyRemote(d){
   let rc=remoteCars[d.id];
   if(!rc){
-    const g=buildProceduralCar(0x4ab8ff); g.visible=true; scene.add(g);
+    rc=remoteCars[d.id]={group:null,building:true,target:{x:d.x,z:d.z,h:d.h},cur:{x:d.x,z:d.z,h:d.h}};
+    const g=await buildSharedCar(0x4ab8ff);   // GLB if USE_GLB, else procedural blue
+    addUnderGlow(g,0x4ab8ff);
     addLabel(g, d.n||'Player', d.hp!=null?d.hp:100);
-    rc=remoteCars[d.id]={group:g,target:{x:d.x,z:d.z,h:d.h},cur:{x:d.x,z:d.z,h:d.h}};
-    updatePlayers();
+    g.visible=true; scene.add(g);
+    rc.group=g; rc.building=false;
   }
+  if(rc.building) return;                       // still loading model
   const ud=rc.group.userData, nm=d.n||ud.labelText, hp=d.hp!=null?d.hp:ud.labelHp;
   if(nm!==ud.labelText || Math.abs((hp||0)-(ud.labelHp||0))>=2){
     ud.label.userData.redraw(nm,hp); ud.labelText=nm; ud.labelHp=hp;
   }
+  rc.group.visible = d.alive!==false;
+  rc.speed = d.speed||0;
+  rc.hp = d.hp!=null?d.hp:rc.hp;
+  rc.el = !!d.el;
   rc.target.x=d.x; rc.target.z=d.z; rc.target.h=d.h;
 }
-function removeRemote(id){ const rc=remoteCars[id]; if(rc){scene.remove(rc.group);delete remoteCars[id];updatePlayers();} }
+function removeRemote(id){ const rc=remoteCars[id]; if(rc){ if(rc.group)scene.remove(rc.group); delete remoteCars[id]; } }
 
-/* ---------- combat / health ---------- */
+/* colored disc under a car to tell players apart regardless of model */
+function addUnderGlow(group,color){
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.05,0.08,32).rotateX(-Math.PI/2),
+    new THREE.MeshBasicMaterial({color,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));
+  ring.position.y=0.002; group.add(ring);
+}
+
+/* ---------- health (server-authoritative; client only displays) ---------- */
 function updateHpBar(){ const h=Math.max(0,Math.round(ownHP)); hpfill.style.width=h+'%'; hptxt.textContent=h; }
-function damage(amt){
-  if(dead) return;
-  ownHP=Math.max(0,ownHP-amt); lastDmgT=performance.now(); updateHpBar();
-  if(ownHP<=0) destroy();
+function enterDead(){ dead=true; speed=0; statusT.textContent='Hancur! Respawn…'; if(car){ spawnBurst(car.position,0xff5a30,26,1.4); car.visible=false; } }
+function exitDead(){ dead=false; if(car){ car.position.copy(arenaCenter); heading=0; car.rotation.y=0; car.visible=true; } speed=0; statusT.textContent='Balapan'; }
+// local combat (dipakai di mode P2P gratis; di mode WS damage diatur server)
+function localDamage(amt){
+  if(dead||eliminated) return;
+  if(inMatch() && gameMode==='sumo') return;   // sumo: tidak ada damage HP, kalah = keluar ring
+  ownHP=Math.max(0,ownHP-amt); updateHpBar();
+  if(ownHP<=0) handleKO();
 }
-function destroy(){
-  dead=true; speed=0; statusT.textContent='Hancur! Respawn…';
-  if(car) car.visible=false;
-  setTimeout(()=>{
-    if(!carPlaced) return;
-    car.position.copy(arenaCenter); heading=0; car.rotation.y=0; speed=0;
-    ownHP=100; dead=false; updateHpBar(); car.visible=true; statusT.textContent='Balapan';
-  },1500);
+function localDestroy(){ enterDead(); setTimeout(()=>{ if(carPlaced){ ownHP=100; updateHpBar(); exitDead(); } },1500); }
+function handleKO(){                            // HP habis (survival/deathmatch) atau keluar ring (sumo)
+  if(!inMatch() || gameMode==='deathmatch'){ localDestroy(); return; }   // respawn
+  enterDead(); eliminated=true; statusT.textContent='KO — nonton ronde ini';   // survival/sumo: out
 }
 
-function sendState(){
-  if(!calib||!carPlaced) return;
-  const s=localToShared(car.position);
-  const sh=heading - calib.yaw;           // local heading -> shared heading
-  broadcast({t:'state',id:myId,n:myName,hp:Math.round(ownHP),x:s.x,z:s.z,h:sh});
+/* ---------- match: survival / deathmatch / sumo ---------- */
+function inRingShared(t){ return t && arenaInside(t.x,t.z); }
+function resetMatch(){ matchOver=false; roundResolving=false; roundPlayers=0; eliminated=false;
+  for(const k in wins) delete wins[k]; renderBoardP2P(); hideResult(); }
+function resetRound(){
+  eliminated=false; dead=false; ownHP=100; nitro=100; shieldUntil=0; speed=0; throttleInput=0;
+  if(car){ const a=Math.random()*Math.PI*2, rr=0.45;          // sebar posisi biar tidak numpuk
+    car.position.set(arenaCenter.x+Math.cos(a)*rr, arenaCenter.y, arenaCenter.z+Math.sin(a)*rr);
+    heading=0; car.rotation.y=0; car.visible=true; }
+  for(const b of bots){ if(b.timer)clearTimeout(b.timer); b.hp=100; b.eliminated=false; b.speed=0; placeBot(b); botLabelHp(b); if(b.group)b.group.visible=true; }
+  updateHpBar(); updateNitroBar(); hideResult(); roundResolving=false; roundPlayers=0;
+  statusT.textContent='Balapan';
 }
+function updateMatch(){
+  if(!inMatch() || !carPlaced || matchOver) return;
+  const remoteIds=Object.keys(remoteCars).filter(id=>remoteCars[id].group);
+  const liveBots=bots.filter(b=>b.group);
+  roundPlayers=Math.max(roundPlayers, 1+remoteIds.length+liveBots.length);
+
+  if(gameMode==='deathmatch'){
+    let best=myId, bestScore=myScore;
+    for(const id of remoteIds){ const s=boardData[id]?boardData[id].score:0; if(s>bestScore){bestScore=s;best=id;} }
+    for(const b of liveBots){ if(b.score>bestScore){bestScore=b.score;best=b.id;} }
+    if(bestScore>=SCORE_TARGET) endMatch(best);
+    return;
+  }
+  // survival / sumo: berbasis ronde
+  if(roundResolving || roundPlayers<2) return;
+  const active=[]; if(!eliminated) active.push(myId);
+  for(const id of remoteIds){ const rc=remoteCars[id];
+    const a = gameMode==='sumo' ? (!rc.el && inRingShared(rc.target)) : (!rc.el && (rc.hp==null||rc.hp>0));
+    if(a) active.push(id);
+  }
+  for(const b of liveBots){ if(!b.eliminated) active.push(b.id); }
+  if(active.length<=1){
+    roundResolving=true;
+    const winner = active.length===1 ? active[0] : null;     // null = seri
+    if(winner){ wins[winner]=(wins[winner]||0)+1; renderBoardP2P(); }
+    if(winner && wins[winner]>=ROUND_TARGET){ endMatch(winner); }
+    else { showRoundResult(winner); setTimeout(()=>{ if(carPlaced&&!matchOver) resetRound(); }, 4200); }
+  }
+}
+function nameOf(id){ if(id===myId) return myName; if(boardData[id]) return boardData[id].n; const b=bots.find(x=>x.id===id); return b?b.name:'Lawan'; }
+function showRoundResult(winnerId){
+  const you=winnerId===myId;
+  const title = winnerId ? (you?'KAMU MENANG RONDE!':nameOf(winnerId)+' menang ronde') : 'Seri!';
+  const w = winnerId ? (wins[winnerId]||0) : 0;
+  showResult(title, you?'win':'', winnerId?('Skor ronde '+nameOf(winnerId)+': '+w+' / '+ROUND_TARGET):'Tak ada yang bertahan', false);
+  countdownResult(4);
+}
+function endMatch(winnerId){
+  matchOver=true; roundResolving=true;
+  const you=winnerId===myId;
+  showResult(you?'🏆 KAMU JUARA!':'🏆 '+nameOf(winnerId)+' juara', 'champ',
+    gameMode==='deathmatch'?'Match Deathmatch selesai':'Match selesai', true);
+  setTimeout(()=>{ if(carPlaced && matchOver){ resetMatch(); resetRound(); } }, 7000);
+}
+function showResult(title,cls,sub,champ){
+  resBig.textContent=title; resBig.className='big '+(cls||'');
+  resSub.textContent=sub||''; resCd.textContent='';
+  resAgain.style.display = champ?'inline-block':'none';
+  resultEl.classList.add('show');
+}
+function hideResult(){ resultEl.classList.remove('show'); resCd.textContent=''; }
+function countdownResult(sec){ let s=sec; resCd.textContent='Ronde baru dalam '+s+'…';
+  const iv=setInterval(()=>{ s--; if(s<=0||!resultEl.classList.contains('show')){clearInterval(iv);return;}
+    resCd.textContent='Ronde baru dalam '+s+'…'; },1000); }
+
+/* ---------- AI bots (lawan latihan, mode solo) ---------- */
+function placeBot(b){ const a=Math.random()*Math.PI*2, r=0.4+Math.random()*(ARENA_RADIUS-0.6);
+  b.x=arenaCenter.x+Math.cos(a)*r; b.z=arenaCenter.z+Math.sin(a)*r; b.heading=Math.random()*Math.PI*2; b.speed=0;
+  if(b.group){ b.group.position.set(b.x,arenaCenter.y,b.z); b.group.rotation.y=b.heading; } }
+async function spawnBots(){
+  clearBots();
+  for(let i=0;i<botCount;i++){
+    const color = i===0?0xc85cff:0xff7ad9;
+    const g=await buildSharedCar(color); addUnderGlow(g,color); addLabel(g,'Bot '+(i+1),100); g.visible=true; scene.add(g);
+    const b={id:'bot'+(i+1),name:'Bot '+(i+1),group:g,wheels:g.userData.all||[],x:0,z:0,heading:0,speed:0,hp:100,score:0,eliminated:false,aggr:Math.random(),timer:null};
+    bots.push(b); placeBot(b);
+  }
+  renderBoardP2P();
+}
+function clearBots(){ for(const b of bots){ if(b.timer)clearTimeout(b.timer); if(b.group)scene.remove(b.group); } bots.length=0; }
+function botLabelHp(b){ const ud=b.group.userData; if(Math.abs((ud.labelHp||0)-b.hp)>=2){ ud.label.userData.redraw(b.name,Math.max(0,Math.round(b.hp))); ud.labelHp=b.hp; } }
+function damageBot(b,amt){ if(b.eliminated) return; if(inMatch()&&gameMode==='sumo') return; b.hp=Math.max(0,b.hp-amt); botLabelHp(b); if(b.hp<=0) botKO(b); }
+function botKO(b){
+  spawnBurst(new THREE.Vector3(b.x,arenaCenter.y+0.03,b.z), gameMode==='sumo'?0xffd24a:0xff5a30,22,1.2);
+  b.eliminated=true; if(b.group)b.group.visible=false;
+  if(gameMode==='deathmatch'){ b.timer=setTimeout(()=>{ if(bots.includes(b)&&carPlaced){ b.hp=100; b.eliminated=false; placeBot(b); botLabelHp(b); b.group.visible=true; } },1500); }
+}
+function updateBots(dt){
+  if(!bots.length) return;
+  for(const b of bots){
+    if(b.eliminated||!b.group) continue;
+    // target: kejar pemain; di sumo jauhi tepi
+    let tx=arenaCenter.x, tz=arenaCenter.z;
+    if(carPlaced&&car&&car.visible&&!dead&&!eliminated){ tx=car.position.x; tz=car.position.z; }
+    const ex=b.x-arenaCenter.x, ez=b.z-arenaCenter.z;
+    if(gameMode==='sumo' && Math.hypot(ex,ez)>ARENA_RADIUS*0.78){ tx=arenaCenter.x; tz=arenaCenter.z; }
+    const dx=tx-b.x, dz=tz-b.z; const desired=Math.atan2(dx,dz);
+    let dh=((desired-b.heading+Math.PI)%(Math.PI*2))-Math.PI; if(dh>Math.PI)dh-=Math.PI*2;
+    b.heading += Math.max(-BOT_TURN*dt, Math.min(BOT_TURN*dt, dh));
+    const want=BOT_MAXSPD*(0.7+0.3*b.aggr);
+    b.speed += (want-b.speed)*2.0*dt;
+    b.x += Math.sin(b.heading)*b.speed*dt; b.z += Math.cos(b.heading)*b.speed*dt;
+    // bounds
+    if(inMatch() && gameMode==='sumo'){ if(outsideArena(b.x,b.z,0.03)){ botKO(b); continue; } }
+    else { const c=clampArena(b.x,b.z,CAR_R); if(c.hit){ b.x=c.x; b.z=c.z; b.heading+=Math.PI*0.6; b.speed*=0.5; } }
+    // obstacles
+    for(const o of obstacles){ const ox=b.x-o.position.x,oz=b.z-o.position.z,d=Math.hypot(ox,oz),min=CAR_R+o.userData.r;
+      if(d<min&&d>1e-4){ const nx=ox/d,nz=oz/d; b.x=o.position.x+nx*min; b.z=o.position.z+nz*min; b.speed*=0.6; } }
+    // bot-bot: pisah + saling lukai/dorong (biar ronde bisa selesai walau pemain KO)
+    for(const o2 of bots){ if(o2===b||o2.eliminated||!o2.group)continue;
+      const ox=b.x-o2.x,oz=b.z-o2.z,d=Math.hypot(ox,oz),min=CAR_R*2;
+      if(d<min&&d>1e-4){ const nx=ox/d,nz=oz/d; b.x=o2.x+nx*min; b.z=o2.z+nz*min;
+        const now=performance.now();
+        if(now-(b.botHitT||0)>HIT_COOLDOWN){ b.botHitT=now;
+          if(gameMode==='sumo'){ b.x+=nx*(0.05+Math.abs(o2.speed)*0.10); b.z+=nz*(0.05+Math.abs(o2.speed)*0.10); }
+          else if(Math.abs(o2.speed)>Math.abs(b.speed)){ damageBot(b,4+Math.abs(o2.speed)*30); }
+        }
+      }
+    }
+    b.group.position.set(b.x,arenaCenter.y,b.z); b.group.rotation.y=b.heading;
+    if(b.wheels.length){ const sp=(b.speed*dt)/WHEEL_R; for(const w of b.wheels) w.rotation.x+=sp; }
+  }
+}
+
+/* ---------- collision particles ---------- */
+const PARTICLES=[]; const PMAX=80; let pGeo=null;
+function initParticles(){ pGeo=new THREE.SphereGeometry(0.007,6,6); }
+function spawnBurst(pos,color,count=12,power=1){
+  for(let i=0;i<count;i++){
+    let p=PARTICLES.find(q=>!q.alive);
+    if(!p){
+      if(PARTICLES.length>=PMAX){ p=PARTICLES.reduce((a,b)=>a.life<b.life?a:b); }
+      else { const m=new THREE.Mesh(pGeo,new THREE.MeshBasicMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+        m.renderOrder=9; scene.add(m); p={mesh:m,vel:new THREE.Vector3(),life:0,maxLife:1,alive:false}; PARTICLES.push(p); }
+    }
+    p.mesh.material.color.setHex(color);
+    p.mesh.position.copy(pos);
+    const a=Math.random()*Math.PI*2, sp=(0.3+Math.random()*0.7)*power;
+    p.vel.set(Math.cos(a)*sp,(0.3+Math.random()*0.9)*sp,Math.sin(a)*sp);
+    p.maxLife=p.life=0.35+Math.random()*0.3; p.alive=true; p.mesh.visible=true; p.mesh.scale.setScalar(1);
+  }
+}
+function updateParticles(dt){
+  for(const p of PARTICLES){
+    if(!p.alive) continue;
+    p.life-=dt;
+    if(p.life<=0){ p.alive=false; p.mesh.visible=false; continue; }
+    p.vel.y-=1.4*dt;
+    p.mesh.position.addScaledVector(p.vel,dt);
+    const t=p.life/p.maxLife;
+    p.mesh.material.opacity=t; p.mesh.scale.setScalar(0.4+t*0.9);
+  }
+}
+function spark(x,z,color){
+  const now=performance.now(); if(now-lastSparkT<110) return; lastSparkT=now;
+  spawnBurst(new THREE.Vector3(x,arenaCenter.y+0.04,z),color,12,1);
+}
+
 function updateRemotes(dt){
   for(const id in remoteCars){
-    const rc=remoteCars[id], t=rc.target, c=rc.cur, k=Math.min(1,dt*12);
+    const rc=remoteCars[id]; if(!rc.group) continue;
+    const t=rc.target, c=rc.cur, k=Math.min(1,dt*12);
     c.x+=(t.x-c.x)*k; c.z+=(t.z-c.z)*k;
     let dh=((t.h-c.h+Math.PI)%(Math.PI*2))-Math.PI; c.h+=dh*k;
     const lp=sharedToLocal(c.x,c.z);
@@ -557,21 +1246,37 @@ function updateRemotes(dt){
 }
 
 /* ---------- joysticks (left=steer, right=gas/brake) + mute ---------- */
-function setupJoystick(el,nubEl,mode){
-  const R=48; let active=false,id=null;
-  const set=(cx,cy,rect)=>{
-    let dx=cx-(rect.left+rect.width/2),dy=cy-(rect.top+rect.height/2);
-    const d=Math.hypot(dx,dy); if(d>R){dx*=R/d;dy*=R/d;}
-    if(mode==='steer'){ dy=0; steerInput=Math.max(-1,Math.min(1,dx/R)); }
-    else { dx=0; throttleInput=Math.max(-1,Math.min(1,-dy/R)); }   // up=gas, down=rem/mundur
-    nubEl.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+/* ---------- gas/brake pedals + swipe steering wheel ---------- */
+function setupControls(){
+  // pedals: tahan untuk gas / rem-mundur
+  const refresh=()=>{ throttleInput = gasBtn.classList.contains('on') ? 1 : brakeBtn.classList.contains('on') ? -1 : 0; };
+  const hold=btn=>{
+    btn.addEventListener('pointerdown',e=>{ e.preventDefault(); btn.classList.add('on'); refresh(); });
+    ['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>{ btn.classList.remove('on'); refresh(); }));
   };
-  el.addEventListener('pointerdown',e=>{active=true;id=e.pointerId;el.setPointerCapture(id);set(e.clientX,e.clientY,el.getBoundingClientRect());});
-  el.addEventListener('pointermove',e=>{if(active&&e.pointerId===id)set(e.clientX,e.clientY,el.getBoundingClientRect());});
-  const up=e=>{if(active&&e.pointerId===id){active=false;if(mode==='steer')steerInput=0;else throttleInput=0;nubEl.style.transform='translate(-50%,-50%)';}};
-  el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
+  hold(gasBtn); hold(brakeBtn);
+
+  // steering wheel: geser kiri/kanan untuk belok (tahan = belok terus). Lepas -> balik tengah.
+  let startX=0, id=null; const RANGE=64;   // px geser untuk belok penuh
+  wheelEl.addEventListener('pointerdown',e=>{ wheelDragging=true; id=e.pointerId; wheelEl.setPointerCapture(id); startX=e.clientX; });
+  wheelEl.addEventListener('pointermove',e=>{ if(!wheelDragging||e.pointerId!==id) return;
+    steerInput=Math.max(-1,Math.min(1,(e.clientX-startX)/RANGE));
+    wheelAngle=steerInput*WHEEL_MAX; });
+  const release=e=>{ if(e.pointerId===id){ wheelDragging=false; id=null; } };
+  wheelEl.addEventListener('pointerup',release); wheelEl.addEventListener('pointercancel',release);
+
+  // nitro: tahan untuk boost (selama nitro masih ada)
+  nitroBtn.addEventListener('pointerdown',e=>{ e.preventDefault(); nitroHeld=true; nitroBtn.classList.add('on'); });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>nitroBtn.addEventListener(ev,()=>{ nitroHeld=false; nitroBtn.classList.remove('on'); }));
 }
-function resetNub(){ nubL.style.transform='translate(-50%,-50%)'; nubR.style.transform='translate(-50%,-50%)'; }
+function updateNitroBar(){ const n=Math.max(0,Math.round(nitro)); nfill.style.width=n+'%'; nitroBtn.disabled = nitro<5; }
+function updateWheel(dt){
+  if(!wheelDragging){ wheelAngle += (0-wheelAngle)*Math.min(1,dt*10); if(Math.abs(wheelAngle)<0.5) wheelAngle=0;
+    steerInput=wheelAngle/WHEEL_MAX; }
+  wheelEl.style.transform = `rotate(${wheelAngle}deg)`;
+}
+function resetControls(){ wheelAngle=0; steerInput=0; throttleInput=0; nitroHeld=false;
+  gasBtn.classList.remove('on'); brakeBtn.classList.remove('on'); wheelEl.style.transform='rotate(0deg)'; }
 
 /* ---------- ENGINE AUDIO (Web Audio synth, no files) ---------- */
 let audioCtx=null,master=null,osc1=null,osc2=null,sub=null,engGain=null,screechGain=null,muted=false;
@@ -628,43 +1333,89 @@ function render(t,frame){
       if(surfaceFound){ surfaceFound=false; dot.className='dot searching'; statusT.textContent='Mencari permukaan…'; placeBtn.disabled=true; } }
   } else if(carPlaced){ reticle.visible=false; }
 
-  if(carPlaced&&car){ driveCar(dt); updateAudio(); }
+  if(carPlaced&&car){ updateWheel(dt); driveCar(dt); updateAudio(); updatePowerups(dt); }
+  if(bots.length&&carPlaced) updateBots(dt);
   if(isMP&&calib) updateRemotes(dt);
+  if(inMatch()&&carPlaced) updateMatch();
+  updateParticles(dt);
   renderer.render(scene,camera);
 }
 
 function driveCar(dt){
   if(dead){ speed=0; spdT.textContent='0.0 m/s'; return; }
+  // nitro boost
+  const boosting = nitroHeld && nitro>0;
+  boost = boosting ? 1.9 : 1;
+  if(boosting){ nitro=Math.max(0,nitro-dt*32); if(nitro<=0)nitroHeld=false; }
+  else { nitro=Math.min(100,nitro+dt*7); }
+  updateNitroBar();
+  if(boosting && Math.abs(speed)>0.25 && markTick%3===0){    // semburan nitro di belakang
+    spawnBurst(car.localToWorld(new THREE.Vector3(0,0.02,-0.09)),0x4ab8ff,2,0.5);
+  }
   const target=(throttleInput>=0?MAX_SPEED:MAX_REV)*throttleInput*boost;
   speed+=(target-speed)*ACCEL*dt;
   if(Math.abs(throttleInput)<.05) speed*=(1-2.5*dt);
   if(Math.abs(speed)<.001) speed=0;
-  heading+=steerInput*speed*TURN_RATE*dt;
+  // mundur dibiarkan spt sekarang (udah benar), maju di-flip biar benar juga: pakai -steer*speed
+  heading+=-steerInput*speed*TURN_RATE*dt;
   car.position.x+=Math.sin(heading)*speed*dt;
   car.position.z+=Math.cos(heading)*speed*dt;
-  // arena bounds
-  let dx=car.position.x-arenaCenter.x,dz=car.position.z-arenaCenter.z,dist=Math.hypot(dx,dz),maxR=ARENA_RADIUS-CAR_R;
-  if(dist>maxR){const nx=dx/dist,nz=dz/dist;car.position.x=arenaCenter.x+nx*maxR;car.position.z=arenaCenter.z+nz*maxR;speed*=-0.35;}
-  // obstacle collision
+  // arena bounds (sumo: keluar arena = KO; mode lain: mentok)
+  let dx=car.position.x-arenaCenter.x,dz=car.position.z-arenaCenter.z,dist=Math.hypot(dx,dz);
+  if(inMatch() && gameMode==='sumo'){
+    if(!eliminated && outsideArena(car.position.x,car.position.z,0.03)){ spawnBurst(car.position,0xffd24a,20,1.2); handleKO(); return; }
+  } else { const c=clampArena(car.position.x,car.position.z,CAR_R); if(c.hit){ car.position.x=c.x; car.position.z=c.z; speed*=-0.35; } }
+  // obstacle collision (+ damage saat kena cone)
   for(const o of obstacles){
     const ox=car.position.x-o.position.x,oz=car.position.z-o.position.z,d=Math.hypot(ox,oz),min=CAR_R+o.userData.r;
-    if(d<min&&d>1e-4){const nx=ox/d,nz=oz/d;car.position.x=o.position.x+nx*min;car.position.z=o.position.z+nz*min;speed*=-0.3;}
+    if(d<min&&d>1e-4){const nx=ox/d,nz=oz/d;car.position.x=o.position.x+nx*min;car.position.z=o.position.z+nz*min;
+      if(Math.abs(speed)>0.1) spark((car.position.x+o.position.x)/2,(car.position.z+o.position.z)/2,0xffae42);
+      const nowO=performance.now();
+      if(!SERVER_URL && !shielded() && Math.abs(speed)>0.15 && nowO-lastObsHitT>HIT_COOLDOWN){
+        lastObsHitT=nowO; localDamage(4+Math.abs(speed)*25);
+      }
+      speed*=-0.3;}
   }
-  // car-vs-car collision + damage (multiplayer)
+  // car-vs-car: bounce + (mode P2P) damage & skor lokal. Di mode WS, server yang putuskan.
   if(isMP){
     const now=performance.now();
     for(const id in remoteCars){
-      const g=remoteCars[id].group; if(!g.visible) continue;
+      const g=remoteCars[id].group; if(!g||!g.visible) continue;
       const ox=car.position.x-g.position.x,oz=car.position.z-g.position.z,d=Math.hypot(ox,oz),min=CAR_R*2;
       if(d<min&&d>1e-4){
         const nx=ox/d,nz=oz/d;
         car.position.x=g.position.x+nx*min; car.position.z=g.position.z+nz*min;
-        const impact=Math.abs(speed); speed*=-0.45;
-        if(now-lastHitT>HIT_COOLDOWN){ lastHitT=now; damage(5+impact*45); }
+        if(Math.abs(speed)>0.1) spark((car.position.x+g.position.x)/2,(car.position.z+g.position.z)/2,0x9fe8ff);
+        speed*=-0.45;
+        if(!SERVER_URL && now-lastHitT>HIT_COOLDOWN){
+          lastHitT=now;
+          const rs=remoteCars[id].speed||0;
+          if(Math.abs(speed)>=Math.abs(rs)){ myScore++; renderBoardP2P(); }
+          if(!shielded()) localDamage(5+Math.abs(speed)*45);
+        }
       }
     }
-    // slow regen after a few seconds without hits
-    if(!dead && ownHP<100 && now-lastDmgT>3000){ ownHP=Math.min(100,ownHP+dt*5); updateHpBar(); }
+  }
+  // car-vs-bot (lawan AI, mode solo)
+  if(bots.length){
+    const now=performance.now();
+    for(const b of bots){
+      if(b.eliminated||!b.group) continue;
+      const ox=car.position.x-b.x,oz=car.position.z-b.z,d=Math.hypot(ox,oz),min=CAR_R*2;
+      if(d<min&&d>1e-4){
+        const nx=ox/d,nz=oz/d;
+        car.position.x=b.x+nx*min; car.position.z=b.z+nz*min;
+        if(Math.abs(speed)>0.1) spark((car.position.x+b.x)/2,(car.position.z+b.z)/2,0xff9a4a);
+        const myV=Math.abs(speed), botV=Math.abs(b.speed); speed*=-0.4;
+        if(now-lastHitT>HIT_COOLDOWN){ lastHitT=now;
+          if(gameMode==='sumo'){
+            b.x-=nx*(0.12+myV*0.16); b.z-=nz*(0.12+myV*0.16);            // dorong bot keluar (nitro nambah speed)
+            car.position.x+=nx*(botV*0.10); car.position.z+=nz*(botV*0.10);
+          } else if(myV>=botV){ myScore++; renderBoardP2P(); damageBot(b,5+myV*45); }   // aku nabrak bot
+          else { b.score++; renderBoardP2P(); if(!shielded()) localDamage(5+botV*45); } // bot nabrak aku
+        }
+      }
+    }
   }
   car.rotation.y=heading;
   const steerAngle=steerInput*STEER_MAX;
